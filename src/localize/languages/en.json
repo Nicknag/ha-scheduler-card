@@ -122,6 +122,14 @@
         "warning": "Automations, scripts and dashboards that use the old entity ID will stop working.",
         "keep": "Keep entity ID",
         "change": "Change entity ID"
+      },
+      "seasonal_check": {
+        "title": "Sun times change the order",
+        "description": "Sunrise and sunset move during the year. For the entries below the order of the times then changes. On these days their actions are not executed:",
+        "slot": "{time}: the start is not before the end",
+        "events": "{time1} and {time2}: the order is reversed",
+        "save": "Save anyway",
+        "back": "Back"
       }
     },
     "panel": {

@@ -122,6 +122,14 @@
         "warning": "Automationen, Skripte und Dashboards, die die alte Entitäts-ID verwenden, funktionieren danach nicht mehr.",
         "keep": "Entitäts-ID behalten",
         "change": "Entitäts-ID ändern"
+      },
+      "seasonal_check": {
+        "title": "Sonnenzeiten ändern die Reihenfolge",
+        "description": "Sonnenaufgang und -untergang verschieben sich im Laufe des Jahres. Bei den folgenden Einträgen ändert sich dadurch die Reihenfolge der Zeiten. An diesen Tagen werden ihre Aktionen nicht ausgeführt:",
+        "slot": "{time}: Der Beginn liegt nicht vor dem Ende",
+        "events": "{time1} und {time2}: Die Reihenfolge ist vertauscht",
+        "save": "Trotzdem speichern",
+        "back": "Zurück"
       }
     },
     "panel": {

@@ -19,6 +19,9 @@ import { hassLocalize } from '../localize/hassLocalize';
 import { convertSchemeToSingle } from '../data/schedule/convert_scheme_to_single';
 import { isDefined } from '../lib/is_defined';
 import { slugify } from '../lib/slugify';
+import { formatDayRanges, seasonalIssues } from '../data/schedule/seasonal_check';
+import { exportSchedule } from '../data/store/save_schedule';
+import { computeTimeDisplay } from '../data/format/compute_time_display';
 import { convertEventsToScheme, convertToEvents, eventIndices } from '../data/schedule/convert_events';
 
 import './scheduler-main-panel';
@@ -228,6 +231,8 @@ export class DialogSchedulerEditor extends LitElement {
         return;
       }
 
+      if (!(await this._confirmSeasonalIssues(ev))) return;
+
       if (!oldSchedule.enabled) {
         const result = await new Promise((resolve) => {
           const params: GenericDialogParams = {
@@ -259,12 +264,57 @@ export class DialogSchedulerEditor extends LitElement {
           this.closeDialog();
         });
     } else {
+      if (!(await this._confirmSeasonalIssues(ev))) return;
       saveSchedule(this.hass, this.schedule)
         .catch((e) => handleWebsocketError(e, this, this.hass))
         .then(() => {
           this.closeDialog();
         });
     }
+  }
+
+  /**
+   * fork: warn when the order of a timeslot or of two events changes over the year (sun times move). On the
+   * days where the order differs from most of the year, the component skips these actions.
+   * Returns true to save, false to go back to the editor.
+   */
+  private async _confirmSeasonalIssues(ev: Event): Promise<boolean> {
+    const issues = seasonalIssues(exportSchedule(this.schedule).timeslots as any, this.hass);
+    if (!issues.length) return true;
+
+    const lines = issues.map((issue) => {
+      const what =
+        issue.kind == 'slot'
+          ? localize('ui.dialog.seasonal_check.slot', this.hass, '{time}', computeTimeDisplay(issue.first, issue.second, this.hass))
+          : localize(
+              'ui.dialog.seasonal_check.events',
+              this.hass,
+              ['{time1}', '{time2}'],
+              [computeTimeDisplay(issue.first, undefined, this.hass), computeTimeDisplay(issue.second, undefined, this.hass)]
+            );
+      return html`<li><b>${what}</b><br />${formatDayRanges(issue.days, this.hass)}</li>`;
+    });
+
+    return new Promise<boolean>((resolve) => {
+      const params: GenericDialogParams = {
+        title: localize('ui.dialog.seasonal_check.title', this.hass),
+        description: html`
+          <p>${localize('ui.dialog.seasonal_check.description', this.hass)}</p>
+          <ul>
+            ${lines}
+          </ul>
+        `,
+        primaryButtonLabel: localize('ui.dialog.seasonal_check.save', this.hass),
+        secondaryButtonLabel: localize('ui.dialog.seasonal_check.back', this.hass),
+        confirm: () => resolve(true),
+        cancel: () => resolve(false),
+      };
+      fireEvent(ev.target as HTMLElement, 'show-dialog', {
+        dialogTag: 'scheduler-generic-dialog',
+        dialogImport: () => import('./generic-dialog'),
+        dialogParams: params,
+      });
+    });
   }
 
   /**
