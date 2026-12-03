@@ -235,13 +235,7 @@ export class SchedulerTimeslotEditor extends LitElement {
 
     const timeInputMode = parseTimeString(this.schedule!.slots[slotIdx + 1].start).mode;
 
-    if ([TimeMode.Sunrise, TimeMode.Sunset].includes(timeInputMode)) {
-      const time = parseTimeString(this.schedule!.slots[slotIdx + 1].start);
-      const maxOffsetTime = computeTimestamp({ ...time, hours: 4, minutes: 0 }, this.hass);
-      const minOffsetTime = computeTimestamp({ ...time, hours: -4, minutes: 0 }, this.hass);
-      if (minOffsetTime > ts_min) ts_min = minOffsetTime;
-      if (maxOffsetTime < ts_max) ts_max = maxOffsetTime;
-    }
+    // fork: no 4 hour limit for sun offsets; the slot is only bounded by its neighbours / the day
 
     let mouseMoveHandler = (ev: MouseEvent | TouchEvent) => {
       ev.preventDefault();
