@@ -1,4 +1,12 @@
-# scheduler-card <!-- omit in TOC -->
+# scheduler-card (Fork) <!-- omit in TOC -->
+
+> Fork of [nielsfaber/scheduler-card](https://github.com/nielsfaber/scheduler-card) (Apache-2.0), all credit for the original goes to Niels Faber.
+> Use together with [Nicknag/ha-scheduler-component](https://github.com/Nicknag/ha-scheduler-component). Changes in this fork:
+> - Mehrfachmodus (multi mode): a list of events (time + action), e.g. 18:00 on, 20:00 off.
+> - On rename, asks whether to change the entity ID too (default: keep).
+> - Warning on save when sun times change the order of a timeslot or of events during the year.
+> - Time picker fixes: before/after toggle, arrow direction, no 4 hour limit for sun offsets, correct nearest sun event.
+
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)  
 
 - [scheduler-card ](#scheduler-card-)

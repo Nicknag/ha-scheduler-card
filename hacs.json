@@ -1,5 +1,5 @@
 {
-  "name": "Scheduler Card",
+  "name": "Scheduler Card (Fork)",
   "render_readme": true,
   "filename": "scheduler-card.js",
   "homeassistant": "2026.10.0"
