@@ -11,6 +11,8 @@ export type GenericDialogParams = {
   secondaryButtonLabel?: string;
   cancel: () => void;
   confirm: () => void;
+  /** fork: called by the secondary button; if omitted the secondary button calls cancel */
+  secondary?: () => void;
 };
 
 @customElement('scheduler-generic-dialog')
@@ -67,6 +69,7 @@ export class GenericDialog extends LitElement {
   }
 
   cancelClick() {
-    this._params!.cancel();
+    if (this._params!.secondary) this._params!.secondary();
+    else this._params!.cancel();
   }
 }

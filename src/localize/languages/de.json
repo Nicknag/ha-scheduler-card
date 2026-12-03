@@ -115,6 +115,13 @@
       "action_picker": {
         "title": "Aktion auswählen",
         "show_all": "Alle unterstützten Entitäten anzeigen"
+      },
+      "update_entity_id": {
+        "title": "Entitäts-ID ändern?",
+        "description": "Der Name wurde geändert. Soll die Entitäts-ID an den neuen Namen angepasst werden?",
+        "warning": "Automationen, Skripte und Dashboards, die die alte Entitäts-ID verwenden, funktionieren danach nicht mehr.",
+        "keep": "Entitäts-ID behalten",
+        "change": "Entitäts-ID ändern"
       }
     },
     "panel": {
@@ -144,7 +151,11 @@
           "missing_target_entity": "Bei einer oder mehreren Aktionen fehlt eine Zielentität.",
           "missing_service_parameter": "Bei einer oder mehreren Aktionen fehlt eine erforderliche Einstellung.",
           "missing_action": "Zeitplan enthält keine Aktionen"
-        }
+        },
+        "toggle_events_mode": "Zur Ereignisliste",
+        "add_event": "Ereignis hinzufügen",
+        "select_event": "Wähle ein Ereignis aus",
+        "no_action": "Noch keine Aktion"
       },
       "options": {
         "conditions": {
@@ -199,7 +210,8 @@
             "heading": "Default time editor",
             "options": {
               "single": "Single schedule mode",
-              "scheme": "Time scheme mode"
+              "scheme": "Time scheme mode",
+              "events": "Ereignislisten-Modus"
             }
           },
           "sort_by": {

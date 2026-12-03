@@ -22,6 +22,7 @@ export interface CardConfig {
 export enum EditorMode {
   Single = 'single',
   Scheme = 'scheme',
+  Events = 'events',
 }
 export interface ConditionConfig {
   type: TConditionLogicType;

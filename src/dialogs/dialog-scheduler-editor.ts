@@ -18,6 +18,8 @@ import { parseTimeBar } from '../data/time/parse_time_bar';
 import { hassLocalize } from '../localize/hassLocalize';
 import { convertSchemeToSingle } from '../data/schedule/convert_scheme_to_single';
 import { isDefined } from '../lib/is_defined';
+import { slugify } from '../lib/slugify';
+import { convertEventsToScheme, convertToEvents, eventIndices } from '../data/schedule/convert_events';
 
 import './scheduler-main-panel';
 import './scheduler-options-panel';
@@ -51,6 +53,10 @@ export class DialogSchedulerEditor extends LitElement {
     if (mode == EditorMode.Single) {
       const slotIdx = this.schedule.entries[this.selectedEntry!].slots.findIndex((e) => e.actions.length);
       this.selectedSlot = slotIdx >= 0 ? slotIdx : 1;
+    } else if (mode == EditorMode.Events) {
+      // fork: select the first event
+      const idxs = eventIndices(this.schedule.entries[this.selectedEntry!].slots);
+      this.selectedSlot = idxs.length ? idxs[0] : null;
     }
   }
 
@@ -65,6 +71,10 @@ export class DialogSchedulerEditor extends LitElement {
     this._panel = 'main';
     this.large = false;
 
+    // fork: more than one action and all of them without a stop time -> event list
+    const actionSlots = this.schedule.entries[this.selectedEntry!].slots.filter((e) => e.actions.length);
+    const isEventsType = actionSlots.length > 1 && actionSlots.every((e) => !isDefined(e.stop));
+
     const isTimeSchemeType =
       this.schedule.entries[this.selectedEntry!].slots.filter((e) => e.actions.length && isDefined(e.stop)).length >
         0 ||
@@ -74,7 +84,11 @@ export class DialogSchedulerEditor extends LitElement {
     const slotIdx = this.schedule.entries[this.selectedEntry!].slots.findIndex((e) => e.actions.length);
     this.selectedSlot = slotIdx >= 0 ? slotIdx : null;
 
-    this.viewMode = isTimeSchemeType ? EditorMode.Scheme : this._params?.cardConfig.default_editor || EditorMode.Single;
+    this.viewMode = isEventsType
+      ? EditorMode.Events
+      : isTimeSchemeType
+        ? EditorMode.Scheme
+        : this._params?.cardConfig.default_editor || EditorMode.Single;
 
     await this.updateComplete;
   }
@@ -237,7 +251,9 @@ export class DialogSchedulerEditor extends LitElement {
         if (result) this.hass!.callService('switch', 'turn_on', { entity_id: oldSchedule.entity_id });
       }
 
-      updateSchedule(this.hass, this.schedule as Schedule & { schedule_id: string })
+      const updateEntityId = await this._askUpdateEntityId(ev, oldSchedule);
+
+      updateSchedule(this.hass, this.schedule as Schedule & { schedule_id: string }, updateEntityId)
         .catch((e) => handleWebsocketError(e, this, this.hass))
         .then(() => {
           this.closeDialog();
@@ -249,6 +265,40 @@ export class DialogSchedulerEditor extends LitElement {
           this.closeDialog();
         });
     }
+  }
+
+  /**
+   * fork: when the name changed and the entity ID would change with it, ask whether to change the
+   * entity ID as well. Default (primary button, closing the dialog) is to keep it.
+   */
+  private async _askUpdateEntityId(ev: Event, oldSchedule: Schedule): Promise<boolean> {
+    const newName = (this.schedule.name || '').trim();
+    const oldName = (oldSchedule.name || '').trim();
+    if (newName == oldName || !oldSchedule.entity_id) return false;
+
+    const newEntityId = `switch.schedule_${slugify(newName) || this.schedule.schedule_id}`;
+    if (newEntityId == oldSchedule.entity_id) return false;
+
+    return new Promise<boolean>((resolve) => {
+      const params: GenericDialogParams = {
+        title: localize('ui.dialog.update_entity_id.title', this.hass),
+        description: html`
+          ${localize('ui.dialog.update_entity_id.description', this.hass)}
+          <p><code>${oldSchedule.entity_id}</code><br />→ <code>${newEntityId}</code></p>
+          <p>${localize('ui.dialog.update_entity_id.warning', this.hass)}</p>
+        `,
+        primaryButtonLabel: localize('ui.dialog.update_entity_id.keep', this.hass),
+        secondaryButtonLabel: localize('ui.dialog.update_entity_id.change', this.hass),
+        confirm: () => resolve(false),
+        cancel: () => resolve(false),
+        secondary: () => resolve(true),
+      };
+      fireEvent(ev.target as HTMLElement, 'show-dialog', {
+        dialogTag: 'scheduler-generic-dialog',
+        dialogImport: () => import('./generic-dialog'),
+        dialogParams: params,
+      });
+    });
   }
 
   private async _handleDeleteClick(ev: Event) {
@@ -281,6 +331,21 @@ export class DialogSchedulerEditor extends LitElement {
     const viewMode: EditorMode = ev.detail;
     const multipleActionsDefined =
       this.schedule.entries[this.selectedEntry!].slots.filter((e) => e.actions.length).length > 1;
+
+    // fork: event list mode. Converting to events keeps every action (at the start of its slot).
+    if (viewMode == EditorMode.Events) {
+      this.schedule = convertToEvents(this.schedule, this.hass);
+      this.viewMode = viewMode;
+      return;
+    }
+    if (viewMode == EditorMode.Scheme && this._viewMode == EditorMode.Events) {
+      // each event becomes a slot lasting until the next event
+      this.schedule = convertEventsToScheme(this.schedule, this.hass);
+      const slotIdx = this.schedule.entries[this.selectedEntry!].slots.findIndex((e) => e.actions.length);
+      this.selectedSlot = slotIdx >= 0 ? slotIdx : 0;
+      this.viewMode = viewMode;
+      return;
+    }
 
     if (viewMode == EditorMode.Scheme) {
       this.viewMode = viewMode;

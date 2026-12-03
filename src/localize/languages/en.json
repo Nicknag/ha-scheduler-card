@@ -115,6 +115,13 @@
       "action_picker": {
         "title": "Choose action",
         "show_all": "Show all supported entities"
+      },
+      "update_entity_id": {
+        "title": "Change entity ID?",
+        "description": "The name was changed. Should the entity ID be changed to match the new name?",
+        "warning": "Automations, scripts and dashboards that use the old entity ID will stop working.",
+        "keep": "Keep entity ID",
+        "change": "Change entity ID"
       }
     },
     "panel": {
@@ -144,7 +151,11 @@
           "missing_target_entity": "One or more actions are missing a target entity",
           "missing_service_parameter": "One or more actions are missing a required setting",
           "missing_action": "Schedule has no actions"
-        }
+        },
+        "toggle_events_mode": "To event list",
+        "add_event": "Add event",
+        "select_event": "Select an event",
+        "no_action": "No action yet"
       },
       "options": {
         "conditions": {
@@ -199,7 +210,8 @@
             "heading": "Default time editor",
             "options": {
               "single": "Single schedule mode",
-              "scheme": "Time scheme mode"
+              "scheme": "Time scheme mode",
+              "events": "Event list mode"
             }
           },
           "sort_by": {
