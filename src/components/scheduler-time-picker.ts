@@ -368,8 +368,10 @@ export class SchedulerTimePicker extends LitElement {
       const sunriseOffset = computeTimeOffset({ hours: fixed.hours, minutes: fixed.minutes }, tsSunrise);
       const sunsetOffset = computeTimeOffset({ hours: fixed.hours, minutes: fixed.minutes }, tsSunset);
 
-      const offsetMinsSunrise = sunriseOffset.hours * 60 + sunriseOffset.minutes;
-      const offsetMinsSunset = sunsetOffset.hours * 60 + sunsetOffset.minutes;
+      // fork: offsets can come back with mixed signs (-4h +25m means 4:25 before), so compare magnitudes.
+      // Upstream added them up (-4h +25m = -3:35), which picked the wrong event and slipped past the 4h limit.
+      const offsetMinsSunrise = Math.abs(sunriseOffset.hours) * 60 + Math.abs(sunriseOffset.minutes);
+      const offsetMinsSunset = Math.abs(sunsetOffset.hours) * 60 + Math.abs(sunsetOffset.minutes);
 
       const mode = newMode
         ? newMode
