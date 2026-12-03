@@ -160,7 +160,7 @@
           "missing_service_parameter": "One or more actions are missing a required setting",
           "missing_action": "Schedule has no actions"
         },
-        "toggle_events_mode": "To event list",
+        "toggle_events_mode": "To multi mode",
         "add_event": "Add event",
         "select_event": "Select an event",
         "no_action": "No action yet"
@@ -219,7 +219,7 @@
             "options": {
               "single": "Single schedule mode",
               "scheme": "Time scheme mode",
-              "events": "Event list mode"
+              "events": "Multi schedule mode"
             }
           },
           "sort_by": {

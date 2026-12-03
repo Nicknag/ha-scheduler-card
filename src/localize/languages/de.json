@@ -160,7 +160,7 @@
           "missing_service_parameter": "Bei einer oder mehreren Aktionen fehlt eine erforderliche Einstellung.",
           "missing_action": "Zeitplan enthält keine Aktionen"
         },
-        "toggle_events_mode": "Zur Ereignisliste",
+        "toggle_events_mode": "Zum Mehrfachmodus",
         "add_event": "Ereignis hinzufügen",
         "select_event": "Wähle ein Ereignis aus",
         "no_action": "Noch keine Aktion"
@@ -217,9 +217,9 @@
           "default_editor": {
             "heading": "Default time editor",
             "options": {
-              "single": "Single schedule mode",
-              "scheme": "Time scheme mode",
-              "events": "Ereignislisten-Modus"
+              "single": "Einzelmodus",
+              "scheme": "Schemamodus",
+              "events": "Mehrfachmodus"
             }
           },
           "sort_by": {
