@@ -10,7 +10,7 @@ import {
 } from '@mdi/js';
 import { CSSResultGroup, LitElement, PropertyValues, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators';
-import { Action, CardConfig, EditorMode, Schedule, ScheduleEntry, TWeekday, Time, Timeslot } from '../types';
+import { TRepeatType, Action, CardConfig, EditorMode, Schedule, ScheduleEntry, TWeekday, Time, Timeslot } from '../types';
 import { actionConfig } from '../data/actions/action_config';
 import { formatWeekdayDisplay } from '../data/days';
 import { defaultSelectorValue } from '../data/selectors/default_selector_value';
@@ -82,6 +82,17 @@ export class SchedulerMainPanel extends LitElement {
               <span>
                 ${localize('ui.panel.editor.repeated_days', this.hass)}:
                 ${formatWeekdayDisplay(entry.weekdays, 'short', this.hass)}
+                ${
+                  // fork: show when the schedule stops / deletes itself after completion
+                  this.schedule.repeat_type == TRepeatType.Pause || this.schedule.repeat_type == TRepeatType.Single
+                    ? html`<span class="after-completion">
+                        <ha-icon
+                          icon="${this.schedule.repeat_type == TRepeatType.Pause ? 'mdi:stop' : 'mdi:trash-can-outline'}"
+                        ></ha-icon>
+                        ${localize(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`, this.hass)}
+                      </span>`
+                    : ''
+                }
               </span>
               <ha-icon-button
                 .path=${mdiPencil}
@@ -851,6 +862,16 @@ export class SchedulerMainPanel extends LitElement {
         flex: 1;
         align-items: center;
         white-space: nowrap;
+      }
+      span.after-completion {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--secondary-text-color);
+        font-size: 0.9em;
+      }
+      span.after-completion ha-icon {
+        --mdc-icon-size: 16px;
       }
       .weekdays-actions {
         display: flex;

@@ -168,7 +168,11 @@
         "next_day": "Next day",
         "day_start": "Start of day",
         "set_day_start": "Set as start of day",
-        "no_action_slot": "No action"
+        "no_action_slot": "No action",
+        "after_completion": {
+          "pause": "Then stops automatically",
+          "single": "Then deleted automatically"
+        }
       },
       "options": {
         "conditions": {

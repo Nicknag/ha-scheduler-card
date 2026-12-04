@@ -168,7 +168,11 @@
         "next_day": "Folgetag",
         "day_start": "Tagesbeginn",
         "set_day_start": "Als Tagesbeginn festlegen",
-        "no_action_slot": "Keine Aktion"
+        "no_action_slot": "Keine Aktion",
+        "after_completion": {
+          "pause": "Danach automatisch stoppen",
+          "single": "Danach automatisch löschen"
+        }
       },
       "options": {
         "conditions": {
