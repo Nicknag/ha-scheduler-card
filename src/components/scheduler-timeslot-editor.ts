@@ -14,6 +14,7 @@ import { computeTimeOffset } from '../data/time/compute_time_offset';
 import { useAmPm } from '../lib/use_am_pm';
 import { addTimeOffset } from '../data/time/add_time_offset';
 import { DEFAULT_TIME_STEP } from '../const';
+import { moveBoundary, relStart, relStop, startAbs } from '../data/schedule/scheme_cycle';
 
 const SEC_PER_DAY = 24 * 3600;
 
@@ -75,7 +76,10 @@ export class SchedulerTimeslotEditor extends LitElement {
       let w = (stepSize / 24) * 100;
       w = Math.floor(w * 100) / 100;
 
-      const time: Time = { mode: TimeMode.Fixed, hours: e, minutes: 0 };
+      // fork: the time bar starts at the start of day (first timeslot)
+      const origin = this.schedule?.slots.length ? startAbs(this.schedule.slots[0], this.hass) : 0;
+      const sec = (origin + e * 3600) % SEC_PER_DAY;
+      const time: Time = { mode: TimeMode.Fixed, hours: e == 24 && !origin ? 24 : Math.floor(sec / 3600), minutes: Math.round((sec % 3600) / 60) };
       //if (e == 24) time = { ...time, hours: 23, minutes: 59 };
 
       if (i == 0)
@@ -164,12 +168,13 @@ export class SchedulerTimeslotEditor extends LitElement {
     const totalWidth = fullWidth - (slots.length - 1) * 3;
 
     const widthPct = slots.map((e, i) => {
+      if (e.stop !== undefined) {
+        // fork: relative to the start of day (handles timeslots over midnight)
+        return (relStop(slots, e, this.hass) - relStart(slots, e, this.hass)) / SEC_PER_DAY;
+      }
       const ts_start = computeTimestamp(e.start, this.hass);
       let ts_stop: number;
-      if (e.stop !== undefined) {
-        ts_stop = computeTimestamp(e.stop, this.hass);
-        if (!ts_stop && ts_start) ts_stop = SEC_PER_DAY;
-      } else {
+      {
         // Slot without a stop time: visually span to the next slot's start
         const nextSlot = slots[i + 1];
         ts_stop = nextSlot ? computeTimestamp(nextSlot.start, this.hass) || SEC_PER_DAY : SEC_PER_DAY;
@@ -214,24 +219,11 @@ export class SchedulerTimeslotEditor extends LitElement {
     const stepSize = this.config.time_step || DEFAULT_TIME_STEP;
     const stepSec = stepSize * 60;
 
-    let ts_min =
-      slotIdx > 0
-        ? computeTimestamp(
-            this.schedule!.slots[slotIdx - 1].stop || this.schedule!.slots[slotIdx - 1].start,
-            this.hass
-          ) + stepSec
-        : stepSec;
-
-    let ts_max =
-      (computeTimestamp(this.schedule!.slots[slotIdx + 1].stop || this.schedule!.slots[slotIdx + 1].start, this.hass) ||
-        SEC_PER_DAY) - stepSec;
-    if (this.schedule!.slots[slotIdx + 1].stop === undefined) {
-      ts_max =
-        (computeTimestamp(
-          this.schedule!.slots[slotIdx + 2].stop || this.schedule!.slots[slotIdx + 2].start,
-          this.hass
-        ) || SEC_PER_DAY) - stepSec;
-    }
+    // fork: positions are seconds since the start of day (first timeslot)
+    const slotsAtStart = this.schedule!.slots;
+    const origin = startAbs(slotsAtStart[0], this.hass);
+    const ts_min = relStart(slotsAtStart, slotsAtStart[slotIdx], this.hass) + stepSec;
+    const ts_max = relStop(slotsAtStart, slotsAtStart[slotIdx + 1], this.hass) - stepSec;
 
     const timeInputMode = parseTimeString(this.schedule!.slots[slotIdx + 1].start).mode;
 
@@ -256,8 +248,9 @@ export class SchedulerTimeslotEditor extends LitElement {
       if (ts < ts_min) ts = ts_min;
       else if (ts > ts_max) ts = ts_max;
 
-      const hours = Math.floor(ts / 3600);
-      const minutes = Math.round((ts - hours * 3600) / 60);
+      const clock = (origin + ts) % SEC_PER_DAY;
+      const hours = Math.floor(clock / 3600);
+      const minutes = Math.round((clock - hours * 3600) / 60);
 
       let time: Time = { mode: TimeMode.Fixed, hours: hours, minutes: minutes };
 
@@ -272,19 +265,8 @@ export class SchedulerTimeslotEditor extends LitElement {
       }
       time = roundTime(time, stepSize);
 
-      const timeStr = timeToString(time);
-
-      let slots = [...this.schedule!.slots];
-      slots = Object.assign(slots, {
-        [slotIdx]: { ...slots[slotIdx], stop: timeStr },
-        [slotIdx + 1]: { ...slots[slotIdx + 1], start: timeToString(time) },
-      });
-      if (slots[slotIdx + 1].stop === undefined) {
-        const timeStrNext = timeToString(addTimeOffset(time, { minutes: 1 }));
-        slots = Object.assign(slots, {
-          [slotIdx + 2]: { ...slots[slotIdx + 2], start: timeStrNext },
-        });
-      }
+      // fork: move the boundary within the 24h cycle (sets the day offsets)
+      const slots = moveBoundary(slotsAtStart, slotIdx + 1, time, this.hass);
 
       this.schedule = { ...this.schedule!, slots: slots };
       const myEvent = new CustomEvent('update', { detail: { slots: slots } });

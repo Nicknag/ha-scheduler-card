@@ -5,6 +5,8 @@ import {
   mdiPencil,
   mdiShapeRectanglePlus,
   mdiTrashCanOutline,
+  mdiFlag,
+  mdiFlagOutline,
 } from '@mdi/js';
 import { CSSResultGroup, LitElement, PropertyValues, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators';
@@ -38,6 +40,7 @@ import { DEFAULT_TIME_STEP } from '../const';
 import { HassEntity } from 'home-assistant-js-websocket';
 import { buildEventSlots, eventIndices } from '../data/schedule/convert_events';
 import { eventTime } from '../data/time/event_time';
+import { moveBoundary, relStart, relStop, removeSlot, setOrigin, splitSlot } from '../data/schedule/scheme_cycle';
 import { computeTimeDisplay } from '../data/format/compute_time_display';
 import { addTimeOffset } from '../data/time/add_time_offset';
 import { parseTimeString } from '../data/time/parse_time_string';
@@ -114,6 +117,7 @@ export class SchedulerMainPanel extends LitElement {
                     .large=${this.large}
                   >
                   </scheduler-timeslot-editor>
+                  ${this.renderSchemeList(num)}
                 `
           : this.viewMode == EditorMode.Events
             ? this.renderEvents(num)
@@ -138,6 +142,74 @@ export class SchedulerMainPanel extends LitElement {
 
   setViewMode(mode: EditorMode) {
     this.dispatchEvent(new CustomEvent('setViewMode', { detail: mode }));
+  }
+
+  /** fork: scheme mode list (one row per timeslot, empty ones as "no action"); marks / sets the start of day */
+  renderSchemeList(entryIdx: number) {
+    const slots = this.schedule.entries[entryIdx].slots;
+    const nextDay = localize('ui.panel.editor.next_day', this.hass);
+    return html`
+      <div class="event-list scheme-list">
+        ${slots.map((slot, i) => {
+          const action = slot.actions.length ? slot.actions[0] : undefined;
+          let label = localize('ui.panel.editor.no_action_slot', this.hass);
+          if (action) {
+            const entityIds = [action.target?.entity_id || []].flat();
+            label = capitalizeFirstLetter(
+              (entityIds.length
+                ? entityIds.map((e) => computeEntityDisplay(e, this.hass, this.config.customize)).join(', ') + ': '
+                : '') + formatActionDisplay(action, this.hass, this.config.customize, false, true)
+            );
+          }
+          const endsNextDay = slot.stop_day_offset && !String(slot.stop).startsWith('00:00');
+          return html`
+            <div
+              class="event-row ${i === this.selectedSlot ? 'selected' : ''}"
+              @click=${() => {
+              this.selectedEntry = entryIdx;
+              this._updateSelectedSlot(i);
+            }}
+            >
+              <span class="event-time"
+                >${computeTimeDisplay(slot.start, slot.stop, this.hass)}${endsNextDay ? ` (${nextDay})` : ''}</span
+              >
+              <ha-icon icon="${action ? computeActionIcon(action, this.config.customize) : 'mdi:minus'}"></ha-icon>
+              <span class="event-action ${action ? '' : 'missing'}">${label}</span>
+              <div class="row-buttons">
+                <ha-icon-button
+                  class="${i == 0 ? 'day-start' : ''}"
+                  .path=${i == 0 ? mdiFlag : mdiFlagOutline}
+                  .label=${i == 0
+                    ? localize('ui.panel.editor.day_start', this.hass)
+                    : localize('ui.panel.editor.set_day_start', this.hass)}
+                  title=${i == 0
+                    ? localize('ui.panel.editor.day_start', this.hass)
+                    : localize('ui.panel.editor.set_day_start', this.hass)}
+                  @click=${(ev: Event) => {
+                    ev.stopPropagation();
+                    if (i == 0) return;
+                    this.selectedEntry = entryIdx;
+                    this._updateEntry({ slots: setOrigin(slots, i, this.hass) });
+                    this._updateSelectedSlot(0);
+                  }}
+                ></ha-icon-button>
+                <ha-icon-button
+                  .path=${mdiTrashCanOutline}
+                  ?disabled=${slots.length <= 2}
+                  @click=${(ev: Event) => {
+                    ev.stopPropagation();
+                    this.selectedEntry = entryIdx;
+                    this._updateEntry({ slots: removeSlot(slots, i, this.hass) });
+                    const count = this.schedule.entries[entryIdx].slots.length;
+                    this._updateSelectedSlot(Math.min(Math.max(i - 1, 0), count - 1));
+                  }}
+                ></ha-icon-button>
+              </div>
+            </div>
+          `;
+        })}
+      </div>
+    `;
   }
 
   /** fork: event list (one row per event: time + action) */
@@ -276,13 +348,13 @@ export class SchedulerMainPanel extends LitElement {
   renderActionButtons() {
     if (this.selectedSlot === null || this.selectedEntry === null) return html``;
 
-    const startTime = this.schedule.entries[this.selectedEntry].slots[this.selectedSlot].start;
-    const stopTime = this.schedule.entries[this.selectedEntry].slots[this.selectedSlot].stop || startTime;
-
-    const tsA = computeTimestamp(startTime, this.hass);
-    const tsB = computeTimestamp(stopTime, this.hass) || 24 * 3600;
-
-    const delta = tsB - tsA;
+    // fork: duration of the selected timeslot (also over midnight)
+    const entrySlots = this.schedule.entries[this.selectedEntry].slots;
+    const selected = entrySlots[this.selectedSlot];
+    const delta =
+      selected.stop !== undefined
+        ? relStop(entrySlots, selected, this.hass) - relStart(entrySlots, selected, this.hass)
+        : 0;
 
     return html`
       <div class="actions">
@@ -363,8 +435,7 @@ export class SchedulerMainPanel extends LitElement {
               <div class="column">
                 <scheduler-time-picker
                   .hass=${this.hass}
-                  label="${localize('ui.panel.editor.start_time', this.hass)}:"
-                  ?disabled=${this.selectedSlot == 0}
+                  label="${localize('ui.panel.editor.start_time', this.hass)}${slot.day_offset ? ` (${localize('ui.panel.editor.next_day', this.hass)})` : ''}:"
                   .time=${slot.start}
                   @value-changed=${this._startTimeChanged}
                   ?useAmPm=${useAmPm(this.hass.locale)}
@@ -375,8 +446,7 @@ export class SchedulerMainPanel extends LitElement {
               <div class="column">
                 <scheduler-time-picker
                   .hass=${this.hass}
-                  label="${localize('ui.panel.editor.stop_time', this.hass)}:"
-                  ?disabled=${isLastSlot}
+                  label="${localize('ui.panel.editor.stop_time', this.hass)}${slot.stop_day_offset && !String(slot.stop).startsWith('00:00') ? ` (${localize('ui.panel.editor.next_day', this.hass)})` : ''}:"
                   .time=${endTime}
                   @value-changed=${this._stopTimeChanged}
                   ?useAmPm=${useAmPm(this.hass.locale)}
@@ -693,6 +763,12 @@ export class SchedulerMainPanel extends LitElement {
 
   _stopTimeChanged(ev: CustomEvent) {
     const value = ev.detail.value as Time;
+    if (this.viewMode == EditorMode.Scheme) {
+      // fork: the end of a timeslot is the start of the next one (the end of the last one is the start of day)
+      const slots = this.schedule.entries[this.selectedEntry!].slots;
+      this._updateEntry({ slots: moveBoundary(slots, Number(this.selectedSlot) + 1, value, this.hass) });
+      return;
+    }
     const [slots, slotIdxOut] = moveTimeslot(
       [...this.schedule.entries[this.selectedEntry!].slots],
       Number(this.selectedSlot),
@@ -705,6 +781,11 @@ export class SchedulerMainPanel extends LitElement {
 
   _startTimeChanged(ev: CustomEvent) {
     const value = ev.detail.value as Time;
+    if (this.viewMode == EditorMode.Scheme) {
+      const slots = this.schedule.entries[this.selectedEntry!].slots;
+      this._updateEntry({ slots: moveBoundary(slots, Number(this.selectedSlot), value, this.hass) });
+      return;
+    }
     const [slots, slotIdxOut] = moveTimeslot(
       [...this.schedule.entries[this.selectedEntry!].slots],
       Number(this.selectedSlot),
@@ -717,12 +798,26 @@ export class SchedulerMainPanel extends LitElement {
 
   _addTimeslot(ev: Event) {
     if (this.selectedEntry === null || this.selectedSlot === null) return;
+    if (this.viewMode == EditorMode.Scheme) {
+      // fork: split within the 24h cycle
+      this._updateEntry({ slots: splitSlot(this.schedule.entries[this.selectedEntry].slots, this.selectedSlot, this.hass) });
+      (ev.target as HTMLElement).blur();
+      return;
+    }
     this.schedule = insertTimeslot(this.schedule, this.selectedEntry, this.selectedSlot, this.hass);
     (ev.target as HTMLElement).blur();
   }
 
   _removeTimeslot(ev: Event) {
     if (this.selectedEntry === null || this.selectedSlot === null) return;
+    if (this.viewMode == EditorMode.Scheme) {
+      const idx = this.selectedSlot;
+      this._updateEntry({ slots: removeSlot(this.schedule.entries[this.selectedEntry].slots, idx, this.hass) });
+      const count = this.schedule.entries[this.selectedEntry].slots.length;
+      this._updateSelectedSlot(Math.min(Math.max(idx - 1, 0), count - 1));
+      (ev.target as HTMLElement).blur();
+      return;
+    }
     this.schedule = removeTimeslot(this.schedule, this.selectedEntry, this.selectedSlot);
     if (this.selectedSlot >= this.schedule.entries[this.selectedEntry].slots.length)
       this.selectedSlot = this.schedule.entries[this.selectedEntry].slots.length - 1;
@@ -810,6 +905,16 @@ export class SchedulerMainPanel extends LitElement {
         text-overflow: ellipsis;
         white-space: nowrap;
       }
+      div.event-row .row-buttons {
+        display: flex;
+        align-items: center;
+      }
+      div.event-row ha-icon-button.day-start {
+        color: var(--primary-color);
+      }
+      div.scheme-list {
+        margin-top: 12px;
+      }
       div.event-row .event-action.missing {
         color: var(--secondary-text-color);
         font-style: italic;
@@ -837,7 +942,8 @@ export class SchedulerMainPanel extends LitElement {
           grid-area: action;
           white-space: normal;
         }
-        div.event-row ha-icon-button {
+        div.event-row ha-icon-button,
+        div.event-row .row-buttons {
           grid-area: delete;
           align-self: center;
         }

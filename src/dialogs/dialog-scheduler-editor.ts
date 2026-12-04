@@ -24,6 +24,7 @@ import { exportSchedule } from '../data/store/save_schedule';
 import { computeTimeDisplay } from '../data/format/compute_time_display';
 import { convertEventsToScheme, convertToEvents, eventIndices, stripDayOffsets } from '../data/schedule/convert_events';
 import { hasDayOffset } from '../data/time/event_time';
+import { isOriginPinned, isSchemeSlots, normalizeCycle } from '../data/schedule/scheme_cycle';
 
 import './scheduler-main-panel';
 import './scheduler-options-panel';
@@ -95,6 +96,7 @@ export class DialogSchedulerEditor extends LitElement {
       : isTimeSchemeType
         ? EditorMode.Scheme
         : this._params?.cardConfig.default_editor || EditorMode.Single;
+    if (this._viewMode == EditorMode.Scheme) this._normalizeScheme();
 
     await this.updateComplete;
   }
@@ -223,7 +225,25 @@ export class DialogSchedulerEditor extends LitElement {
     }
   }
 
+  /**
+   * fork: scheme mode is a 24h cycle from its start of day. Unless the user chose the start of day, it is the
+   * earliest timeslot with an action (a cut at the old start of day, e.g. midnight, is merged).
+   */
+  private _normalizeScheme() {
+    this.schedule = {
+      ...this.schedule,
+      entries: this.schedule.entries.map((entry) =>
+        isSchemeSlots(entry.slots)
+          ? { ...entry, slots: normalizeCycle(entry.slots, this.hass, isOriginPinned(entry.slots, this.hass) ? 'keep' : 'default') }
+          : entry
+      ),
+    };
+    const count = this.schedule.entries[this.selectedEntry || 0]?.slots.length || 0;
+    if (this.selectedSlot !== null && this.selectedSlot >= count) this.selectedSlot = count ? 0 : null;
+  }
+
   private async _handleSaveClick(ev: Event) {
+    if (this._viewMode == EditorMode.Scheme) this._normalizeScheme();
     const error = validateSchedule(this.schedule, this.hass, this._params!.cardConfig.customize);
     if (error) {
       await new Promise<boolean>((resolve) => {
@@ -445,6 +465,7 @@ export class DialogSchedulerEditor extends LitElement {
           };
         }
       }
+      this._normalizeScheme();
       return;
     } else if (viewMode == EditorMode.Single && !multipleActionsDefined) {
       const isDefaultSchedule = deepCompare([...this.schedule.entries], [...defaultTimeSchemeConfig.entries]);

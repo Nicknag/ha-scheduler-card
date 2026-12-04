@@ -165,7 +165,10 @@
         "add_event": "Ereignis hinzufügen",
         "select_event": "Wähle ein Ereignis aus",
         "no_action": "Noch keine Aktion",
-        "next_day": "Folgetag"
+        "next_day": "Folgetag",
+        "day_start": "Tagesbeginn",
+        "set_day_start": "Als Tagesbeginn festlegen",
+        "no_action_slot": "Keine Aktion"
       },
       "options": {
         "conditions": {

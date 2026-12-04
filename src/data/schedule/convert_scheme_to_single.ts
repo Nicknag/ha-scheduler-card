@@ -8,7 +8,9 @@ export const convertSchemeToSingle = (schedule: Schedule) => {
     let idx = slots.findIndex((e) => e.actions.length);
     if (idx < 0) idx = Math.floor(slots.length / 2);
 
-    let currSlot = { ...slots[idx], stop: undefined };
+    // fork: single mode has no next-day times
+    const { day_offset: _offset, stop_day_offset: _stopOffset, ...slot } = slots[idx];
+    let currSlot = { ...slot, stop: undefined };
     const conditions = currSlot.conditions;
     const startTime = currSlot.start;
     const stopTime = timeToString(addTimeOffset(parseTimeString(startTime), { minutes: 1 }));

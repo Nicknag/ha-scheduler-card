@@ -18,10 +18,11 @@ export type SeasonalIssue = {
   first: string;
   second: string;
   kind: 'slot' | 'events';
+  offsets?: [number, number]; // fork: day offsets of first / second
   days: Date[]; // days on which the slots are skipped (noon UTC of that calendar day)
 };
 
-type Timeslot = { start: string; stop?: string; day_offset?: number };
+type Timeslot = { start: string; stop?: string; day_offset?: number; stop_day_offset?: number };
 
 const OFFSET_PATTERN = /^(sunrise|sunset)([+-])(\d{2}):(\d{2})(?::\d{2})?$/;
 
@@ -38,19 +39,35 @@ const minutesOf = (time: string, sunrise: number | null, sunset: number | null):
   return Math.min(Math.max(value, 0), 23 * 60 + 59);
 };
 
-const isReversed = (first: string, second: string, sunrise: number | null, sunset: number | null) => {
+const isReversed = (
+  first: string,
+  second: string,
+  sunrise: number | null,
+  sunset: number | null,
+  offsets: [number, number] = [0, 0]
+) => {
   const a = minutesOf(first, sunrise, sunset);
-  const b = second.startsWith('00:00') ? 24 * 60 : minutesOf(second, sunrise, sunset);
+  // 00:00 without day offset is the end of the day
+  const b = second.startsWith('00:00') && !offsets[1] ? 24 * 60 : minutesOf(second, sunrise, sunset);
   if (a === null || b === null) return null;
-  return a >= b;
+  return a + offsets[0] * 24 * 60 >= b + (second.startsWith('00:00') && !offsets[1] ? 0 : offsets[1] * 24 * 60);
 };
 
 export const seasonalIssues = (timeslots: Timeslot[], hass: HomeAssistant): SeasonalIssue[] => {
   const hasSun = (t: string) => OFFSET_PATTERN.test(t);
   const items: Omit<SeasonalIssue, 'days'>[] = [];
   timeslots.forEach((slot, idx) => {
-    if (slot.stop && (hasSun(slot.start) || hasSun(slot.stop)))
-      items.push({ slots: [idx], first: slot.start, second: slot.stop, kind: 'slot' });
+    if (slot.stop && (hasSun(slot.start) || hasSun(slot.stop))) {
+      // midnight at the start of the next day = end of the start day
+      const stopOffset = slot.stop.startsWith('00:00') ? 0 : slot.stop_day_offset || 0;
+      items.push({
+        slots: [idx],
+        first: slot.start,
+        second: slot.stop,
+        kind: 'slot',
+        offsets: [slot.day_offset || 0, stopOffset],
+      });
+    }
   });
   const events = timeslots.map((s, i) => (s.stop ? -1 : i)).filter((i) => i >= 0);
   events.forEach((a, k) =>
@@ -84,7 +101,7 @@ export const seasonalIssues = (timeslots: Timeslot[], hass: HomeAssistant): Seas
 
   const issues: SeasonalIssue[] = [];
   for (const item of items) {
-    const results = days.map((d) => isReversed(item.first, item.second, d.sunrise, d.sunset));
+    const results = days.map((d) => isReversed(item.first, item.second, d.sunrise, d.sunset, item.offsets));
     const known = results.filter((r) => r !== null) as boolean[];
     const nReversed = known.filter((r) => r).length;
     if (nReversed == 0 || nReversed == known.length) continue;

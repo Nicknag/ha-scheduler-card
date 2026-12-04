@@ -5,9 +5,12 @@ import { computeTimestamp } from './compute_timestamp';
 import { parseTimeString } from './parse_time_string';
 import { timeToString } from './time_to_string';
 import { hasDayOffset, sortEvents } from './event_time';
+import { hasStopOffset, isSchemeSlots, normalizeCycle } from '../schedule/scheme_cycle';
 
 export const parseTimeBar = (schedule: Schedule, hass: HomeAssistant): Schedule => {
   const processSlots = (slots: Timeslot[]): Timeslot[] => {
+    // fork: a scheme over midnight is a 24h cycle from its start of day
+    if (isSchemeSlots(slots) && hasStopOffset(slots)) return normalizeCycle(slots, hass, 'keep');
     // fork: with events on the next day the entry is a sorted event list, not a 24h time bar
     if (hasDayOffset(slots)) return sortEvents(slots, hass);
 

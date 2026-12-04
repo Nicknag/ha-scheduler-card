@@ -33,6 +33,7 @@ export interface LegacyTimeslot {
   start: string;
   stop?: string;
   day_offset?: number;
+  stop_day_offset?: number;
   conditions?: LegacyCondition[];
   condition_type?: 'or' | 'and';
   track_conditions?: boolean;
@@ -82,6 +83,7 @@ const parseTimeslot = (input: LegacyTimeslot): Timeslot => {
     start: input.start,
     stop: input.stop,
     ...(input.day_offset ? { day_offset: input.day_offset } : {}),
+    ...(input.stop_day_offset ? { stop_day_offset: input.stop_day_offset } : {}),
     actions: computeUniqueActions(input.actions.map(parseAction)),
     conditions: <ConditionConfig>{
       type: input.condition_type == 'and' ? TConditionLogicType.And : TConditionLogicType.Or,

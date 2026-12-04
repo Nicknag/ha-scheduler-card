@@ -33,7 +33,8 @@ export interface ConditionConfig {
 export interface Timeslot {
   start: string;
   stop?: string;
-  day_offset?: number; // fork: 1 = event on the day after the schedule starts
+  day_offset?: number; // fork: 1 = event / start on the day after the schedule starts
+  stop_day_offset?: number; // fork: 1 = stop time on the day after the schedule starts
   actions: Action[];
   conditions: ConditionConfig;
 }

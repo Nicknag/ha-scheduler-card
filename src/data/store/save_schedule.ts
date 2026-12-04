@@ -70,6 +70,7 @@ const parseTimeslot = (input: Timeslot): LegacyTimeslot => {
     start: input.start,
     stop: input.stop,
     ...(input.day_offset ? { day_offset: input.day_offset } : {}),
+    ...(input.stop_day_offset ? { stop_day_offset: input.stop_day_offset } : {}),
     actions: input.actions.map((e) => parseAction(e)).flat(),
     condition_type: input.conditions.items.length
       ? input.conditions.type == TConditionLogicType.And

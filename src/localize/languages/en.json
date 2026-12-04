@@ -165,7 +165,10 @@
         "add_event": "Add event",
         "select_event": "Select an event",
         "no_action": "No action yet",
-        "next_day": "Next day"
+        "next_day": "Next day",
+        "day_start": "Start of day",
+        "set_day_start": "Set as start of day",
+        "no_action_slot": "No action"
       },
       "options": {
         "conditions": {

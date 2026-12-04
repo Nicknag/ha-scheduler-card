@@ -3,6 +3,7 @@ import { Schedule, ScheduleEntry, Timeslot } from '../../types';
 import { computeTimestamp } from '../time/compute_timestamp';
 import { parseTimeBar } from '../time/parse_time_bar';
 import { eventTime, hasDayOffset, sortEvents } from '../time/event_time';
+import { hasStopOffset, normalizeCycle, setOrigin } from './scheme_cycle';
 
 /*
  * fork: helpers for the event list editor.
@@ -34,7 +35,9 @@ export const buildEventSlots = (events: Timeslot[], hass: HomeAssistant): Timesl
 export const convertToEvents = (schedule: Schedule, hass: HomeAssistant): Schedule => ({
   ...schedule,
   entries: schedule.entries.map((entry): ScheduleEntry => {
-    let events = entry.slots.filter((s) => s.actions.length || isEventSlot(s));
+    let events = entry.slots
+      .filter((s) => s.actions.length || isEventSlot(s))
+      .map(({ stop_day_offset: _stopOffset, ...s }) => s);
     if (!events.length)
       events = [{ start: '12:00:00', stop: undefined, actions: [], conditions: entry.slots[0].conditions }];
     return { ...entry, slots: buildEventSlots(events, hass) };
@@ -43,13 +46,15 @@ export const convertToEvents = (schedule: Schedule, hass: HomeAssistant): Schedu
 
 /** remove the day offsets (single and scheme mode have no next-day events); the events move to the same day */
 export const stripDayOffsets = (schedule: Schedule, hass: HomeAssistant): Schedule => {
-  if (!schedule.entries.some((entry) => hasDayOffset(entry.slots))) return schedule;
+  if (!schedule.entries.some((entry) => hasDayOffset(entry.slots) || hasStopOffset(entry.slots))) return schedule;
   return parseTimeBar(
     {
       ...schedule,
       entries: schedule.entries.map((entry) => ({
         ...entry,
-        slots: entry.slots.map(({ day_offset: _offset, ...slot }) => slot),
+        slots: entry.slots
+          .map(({ day_offset: _offset, stop_day_offset: _stopOffset, ...slot }) => slot)
+          .filter((slot) => slot.stop === undefined || slot.actions.length),
       })),
     },
     hass
@@ -58,6 +63,26 @@ export const stripDayOffsets = (schedule: Schedule, hass: HomeAssistant): Schedu
 
 /** convert events to a time scheme: each event becomes a slot lasting until the next event (last one until midnight) */
 export const convertEventsToScheme = (schedule: Schedule, hass: HomeAssistant): Schedule => {
+  if (schedule.entries.some((entry) => hasDayOffset(entry.slots))) {
+    // events over midnight: each event lasts until the next one, the last one until the first event of the
+    // next day; the first event is the start of day
+    return {
+      ...schedule,
+      entries: schedule.entries.map((entry): ScheduleEntry => {
+        const events = sortEvents(entry.slots.filter(isEventSlot), hass);
+        const slots = events.map((e, i): Timeslot => {
+          const next = i < events.length - 1 ? events[i + 1] : undefined;
+          const stopOffset = next ? next.day_offset || 0 : 1;
+          return {
+            ...e,
+            stop: next ? next.start : events[0].start,
+            ...(stopOffset ? { stop_day_offset: 1 } : {}),
+          };
+        });
+        return { ...entry, slots: setOrigin(normalizeCycle(slots, hass, 'keep'), 0, hass) };
+      }),
+    };
+  }
   schedule = stripDayOffsets(schedule, hass);
   schedule = {
     ...schedule,
