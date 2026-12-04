@@ -165,7 +165,6 @@ export class SchedulerMainPanel extends LitElement {
             time: `${computeTimeDisplay(slot.start, slot.stop, this.hass)}${endsNextDay ? ` (${nextDay})` : ''}`,
             slot,
             noActionLabel: localize('ui.panel.editor.no_action_slot', this.hass),
-            noActionIcon: 'mdi:minus',
             selected: i === this.selectedSlot,
             select: () => {
               this.selectedEntry = entryIdx;
@@ -215,7 +214,6 @@ export class SchedulerMainPanel extends LitElement {
             }`,
             slot,
             noActionLabel: localize('ui.panel.editor.no_action', this.hass),
-            noActionIcon: 'mdi:help-circle-outline',
             selected: slotIdx === this.selectedSlot,
             select: () => {
               this.selectedEntry = entryIdx;
@@ -243,7 +241,6 @@ export class SchedulerMainPanel extends LitElement {
     time: string;
     slot: Timeslot;
     noActionLabel: string;
-    noActionIcon: string;
     selected: boolean;
     select: () => void;
     canDelete: boolean;
@@ -265,7 +262,7 @@ export class SchedulerMainPanel extends LitElement {
       label = capitalizeFirstLetter(entities + formatActionDisplay(action, this.hass, this.config.customize, false, true));
     }
     return html`
-      <div class="swipe-wrap ${confirm ? 'swiping confirm' : ''}">
+      <div class="swipe-wrap ${confirm ? 'swiping confirm' : ''}" data-key=${o.key}>
         <div class="swipe-bg">
           ${
             confirm
@@ -300,12 +297,7 @@ export class SchedulerMainPanel extends LitElement {
           <span class="badge">${o.n}</span>
           <div class="event-body">
             <div class="event-head">
-              <span class="event-time"
-                >${o.time}<ha-icon
-                  class="action-icon"
-                  icon="${action ? computeActionIcon(action, this.config.customize) : o.noActionIcon}"
-                ></ha-icon
-              ></span>
+              <span class="event-time">${o.time}</span>
               ${o.headButton || ''}
             </div>
             <div class="event-action ${action ? '' : 'missing'}">
@@ -319,7 +311,7 @@ export class SchedulerMainPanel extends LitElement {
             ?disabled=${!o.canDelete}
             @click=${(ev: Event) => {
               ev.stopPropagation();
-              o.remove();
+              this._askDelete(o.key);
             }}
           ></ha-icon-button>
         </div>
@@ -374,6 +366,19 @@ export class SchedulerMainPanel extends LitElement {
     row._swipe = undefined;
     row.style.transition = 'transform 0.15s ease-out';
     row.style.transform = `translateX(${s.dx > 0 ? width : -width}px)`;
+    this._swipeRow = row;
+    this._swipeConfirm = key;
+  }
+
+  /** fork: delete button: slide the row out and show cancel / delete in its place, like after a swipe */
+  private _askDelete(key: string) {
+    if (this._swipeConfirm) this._swipeCancel(false);
+    const row = this.shadowRoot?.querySelector(`.swipe-wrap[data-key="${key}"] .event-row`) as HTMLElement | null;
+    if (!row) return;
+    const width = row.offsetWidth || 300;
+    row.parentElement?.classList.add('swiping');
+    row.style.transition = 'transform 0.2s ease-out';
+    row.style.transform = `translateX(${width}px)`;
     this._swipeRow = row;
     this._swipeConfirm = key;
   }
@@ -436,7 +441,7 @@ export class SchedulerMainPanel extends LitElement {
           @click=${(ev: Event) => {
             if (pos < 0) return;
             this.selectedEntry = entryIdx;
-            this._removeEvent(this.selectedSlot!);
+            this._askDelete(`e${entryIdx}-${this.selectedSlot}`);
             (ev.target as HTMLElement).blur();
           }}
           ?disabled=${pos < 0 || idxs.length <= 1}
@@ -1014,10 +1019,8 @@ export class SchedulerMainPanel extends LitElement {
   _removeTimeslot(ev: Event) {
     if (this.selectedEntry === null || this.selectedSlot === null) return;
     if (this.viewMode == EditorMode.Scheme) {
-      const idx = this.selectedSlot;
-      this._updateEntry({ slots: removeSlot(this.schedule.entries[this.selectedEntry].slots, idx, this.hass) });
-      const count = this.schedule.entries[this.selectedEntry].slots.length;
-      this._updateSelectedSlot(Math.min(Math.max(idx - 1, 0), count - 1));
+      // fork: confirm in the list first (the row's delete button removes it)
+      this._askDelete(`s${this.selectedEntry}-${this.selectedSlot}`);
       (ev.target as HTMLElement).blur();
       return;
     }
@@ -1215,12 +1218,6 @@ export class SchedulerMainPanel extends LitElement {
       div.event-row .event-action {
         color: var(--secondary-text-color);
         overflow-wrap: anywhere;
-      }
-      div.event-row .event-time ha-icon.action-icon {
-        --mdc-icon-size: 16px;
-        margin-inline-start: 6px;
-        vertical-align: -2px;
-        color: var(--secondary-text-color);
       }
       div.event-row .event-action.missing {
         font-style: italic;

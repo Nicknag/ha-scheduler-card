@@ -2,10 +2,26 @@
 
 > Fork of [nielsfaber/scheduler-card](https://github.com/nielsfaber/scheduler-card) (Apache-2.0), all credit for the original goes to Niels Faber.
 > Use together with [Nicknag/ha-scheduler-component](https://github.com/Nicknag/ha-scheduler-component). Changes in this fork:
-> - Mehrfachmodus (multi mode): a list of events (time + action), e.g. 18:00 on, 20:00 off.
-> - On rename, asks whether to change the entity ID too (default: keep).
-> - Warning on save when sun times change the order of a timeslot or of events during the year.
-> - Time picker fixes: before/after toggle, arrow direction, no 4 hour limit for sun offsets, correct nearest sun event.
+>
+> **Editor modes**
+> - **Standard mode** (replaces single mode): a numbered list of events (time + action), e.g. 18:00 on, 22:00 off.
+>   Events can be set to the next day ("Folgetag", up to 24 h after the first event).
+> - **Scheme mode** as one 24 h cycle from a start of day (default: earliest slot with an action, can be set per slot);
+>   time windows can run past midnight. Numbered list of time slots under the time bar.
+> - Conversion between both modes; the current mode is shown under the schedule name, with a switch icon.
+>
+> **Editing**
+> - The selected event / time slot is shown in a box labelled "Event n" / "Time slot n".
+> - Same buttons in both modes (previous, next, add, delete); delete asks in place (cancel / delete).
+> - On phones: swipe a row sideways to delete it; compact rows (first entity + "+n more").
+> - Unified time picker in all modes: hh:mm, before/after for sun times, clock / sunrise / sunset selector.
+>   Fixes: before/after toggle, arrow direction, no 4 hour limit for sun offsets, correct nearest sun event.
+> - Name field right away when creating a schedule; on rename, asks whether to change the entity ID too (default: keep).
+> - Warning on save when sun times change the order of time slots or events during the year (lists the dates).
+> - Phone back button works in all dialogs (settings panel → back to the editor).
+>
+> **Overview**
+> - Icons at the end of a row: stop / delete after completion, calendar for a date range (with tooltip).
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)  
 
