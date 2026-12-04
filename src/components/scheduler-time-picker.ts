@@ -100,7 +100,7 @@ export class SchedulerTimePicker extends LitElement {
 
     // fork: one layout for all editor modes (single, scheme, multi):
     //   [label] [hh] : [mm] (always positive, with up/down buttons) [before/after if sun] [time / sunrise / sunset]
-    // `large` only changes the size.
+    // `large` is no longer used (same size everywhere).
     const arrow = (icon: string, offset: { hours?: number; minutes?: number }) => html`
       <ha-button appearance="plain" ?disabled=${this.disabled} @click=${() => this._addTimeOffset(offset)}>
         <ha-icon icon="${icon}"></ha-icon>
@@ -376,15 +376,9 @@ export class SchedulerTimePicker extends LitElement {
       position: relative;
       direction: ltr;
     }
-    :host([large]) .time-input-wrap {
-      width: 100%;
-    }
     div.input {
       display: flex;
       align-items: center;
-    }
-    :host([large]) div.input {
-      width: 100%;
     }
     div.hours,
     div.minutes {
@@ -392,13 +386,10 @@ export class SchedulerTimePicker extends LitElement {
       flex-direction: column;
       width: min-content;
     }
+    /* fork: one size in all modes, between the former compact and large picker */
     div.hours ha-icon,
     div.minutes ha-icon {
-      --mdc-icon-size: 24px;
-    }
-    :host([large]) div.hours ha-icon,
-    :host([large]) div.minutes ha-icon {
-      --mdc-icon-size: 42px;
+      --mdc-icon-size: 32px;
     }
     div.hours ha-button,
     div.minutes ha-button {
@@ -406,30 +397,24 @@ export class SchedulerTimePicker extends LitElement {
       align-self: center;
     }
     .time-separator {
-      background-color: var(--ha-color-form-background);
       color: var(--ha-color-text-secondary);
-      border-bottom: 1px solid var(--ha-color-border-neutral-loud);
       box-sizing: border-box;
       height: 56px;
-      width: 9px;
+      width: 12px;
       display: flex;
       align-items: center;
       align-self: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 26px;
       font-weight: 600;
     }
     :host([disabled]) .time-separator {
       background-color: var(--ha-color-form-background-disabled);
       opacity: 0.5;
     }
-    :host([large]) .time-separator {
-      background: none;
-      border: none;
-      font-size: 36px;
-    }
     ha-input {
-      width: 40px;
+      width: 58px;
+      --wa-form-control-value-font-size: 28px;
       --mdc-shape-small: 0;
       --text-field-appearance: none;
       --text-field-padding-top: 0;
@@ -452,20 +437,10 @@ export class SchedulerTimePicker extends LitElement {
     ha-input::part(wa-base) {
       padding: var(--ha-space-1);
     }
-    ha-input#hour::part(wa-base) {
-      border-top-right-radius: 0px;
-    }
+    ha-input#hour::part(wa-base),
     ha-input#min::part(wa-base) {
-      border-top-left-radius: 0px;
-    }
-    :host([large]) ha-input#hour::part(wa-base),
-    :host([large]) ha-input#min::part(wa-base) {
       border-top-right-radius: var(--ha-border-radius-sm);
       border-top-left-radius: var(--ha-border-radius-sm);
-    }
-    :host([large]) ha-input {
-      width: 75px;
-      --wa-form-control-value-font-size: 42px;
     }
     div.suffix {
       display: flex;
@@ -479,13 +454,11 @@ export class SchedulerTimePicker extends LitElement {
       display: flex;
       align-items: center;
     }
-    :host([large]) .mode ha-icon-button {
-      --mdc-icon-size: 32px;
-      --mdc-icon-button-size: 56px;
-    }
-    :host([large]) div.suffix ha-icon,
-    :host([large]) div.mode ha-icon {
-      --mdc-icon-size: 32px;
+    /* fork: the clock / sun button is clickable, so it uses the primary color like the other buttons */
+    .mode ha-icon-button {
+      color: var(--primary-color);
+      --mdc-icon-size: 28px;
+      --mdc-icon-button-size: 48px;
     }
     ha-select {
       --mdc-shape-small: 0;

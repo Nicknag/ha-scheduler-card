@@ -73,13 +73,37 @@ export class SchedulerItemRow extends LitElement {
     }
   }
 
-  /** fork: icon at the end of the last secondary line when the schedule stops / deletes itself after completion */
+  /**
+   * fork: small icons at the end of the last secondary line, with a tooltip:
+   * - calendar: the schedule is limited to a date range
+   * - stop / trash: the schedule stops / deletes itself after completion
+   */
   private renderAfterCompletion() {
-    if (this.schedule.repeat_type != TRepeatType.Pause && this.schedule.repeat_type != TRepeatType.Single) return null;
-    const text = localize(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`, this.hass);
-    return html`<span class="after-completion" title="${text}"
-      ><ha-icon icon="${this.schedule.repeat_type == TRepeatType.Pause ? 'mdi:stop' : 'mdi:trash-can-outline'}"></ha-icon
-    ></span>`;
+    const icons: { icon: string; text: string }[] = [];
+    if (this.schedule.start_date || this.schedule.end_date) {
+      const fmt = (date?: string) => {
+        if (!date) return '…';
+        const [y, m, d] = date.split('-').map(Number);
+        return new Date(y, m - 1, d).toLocaleDateString(this.hass.locale?.language || undefined, {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        });
+      };
+      icons.push({
+        icon: 'mdi:calendar-range',
+        text: `${localize('ui.panel.editor.period', this.hass)}: ${fmt(this.schedule.start_date)} – ${fmt(this.schedule.end_date)}`,
+      });
+    }
+    if (this.schedule.repeat_type == TRepeatType.Pause || this.schedule.repeat_type == TRepeatType.Single)
+      icons.push({
+        icon: this.schedule.repeat_type == TRepeatType.Pause ? 'mdi:stop' : 'mdi:trash-can-outline',
+        text: localize(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`, this.hass),
+      });
+    if (!icons.length) return null;
+    return icons.map(
+      (e) => html`<span class="after-completion" title="${e.text}"><ha-icon icon="${e.icon}"></ha-icon></span>`
+    );
   }
 
   private renderDisplayItem(displayItem: string | string[], suffix: unknown = null) {

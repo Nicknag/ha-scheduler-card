@@ -153,7 +153,7 @@
         "add_action": "Add action",
         "select_timeslot": "Select a timeslot",
         "toggle_single_mode": "To single mode",
-        "toggle_scheme_mode": "To scheme mode",
+        "toggle_scheme_mode": "Switch to scheme mode",
         "validation_errors": {
           "overlapping_time": "Schedule has overlapping timeslots",
           "missing_target_entity": "One or more actions are missing a target entity",
@@ -161,7 +161,7 @@
           "missing_action": "Schedule has no actions",
           "sequence_too_long": "Events on the next day must be less than 24 hours after the first event"
         },
-        "toggle_events_mode": "To multi mode",
+        "toggle_events_mode": "Switch to standard mode",
         "add_event": "Add event",
         "select_event": "Select an event",
         "no_action": "No action yet",
@@ -172,7 +172,12 @@
         "after_completion": {
           "pause": "Then stops automatically",
           "single": "Then deleted automatically"
-        }
+        },
+        "mode_name": {
+          "events": "Standard mode",
+          "scheme": "Scheme mode"
+        },
+        "period": "Period"
       },
       "options": {
         "conditions": {
@@ -228,7 +233,7 @@
             "options": {
               "single": "Single schedule mode",
               "scheme": "Time scheme mode",
-              "events": "Multi schedule mode"
+              "events": "Standard mode"
             }
           },
           "sort_by": {

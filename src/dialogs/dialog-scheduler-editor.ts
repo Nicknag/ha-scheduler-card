@@ -1,4 +1,4 @@
-import { mdiArrowLeft, mdiClose, mdiCogOutline } from '@mdi/js';
+import { mdiArrowLeft, mdiChartGantt, mdiClose, mdiCogOutline, mdiFormatListBulleted } from '@mdi/js';
 import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators';
 import { CardConfig, EditorMode, Schedule, ScheduleEntry } from '../types';
@@ -53,12 +53,11 @@ export class DialogSchedulerEditor extends LitElement {
 
   @state() _viewMode: EditorMode = EditorMode.Single;
   set viewMode(mode: EditorMode) {
+    // fork: the single mode is replaced by the standard mode (event list), which covers it
+    if (mode == EditorMode.Single) mode = EditorMode.Events;
     this._viewMode = mode;
 
-    if (mode == EditorMode.Single) {
-      const slotIdx = this.schedule.entries[this.selectedEntry!].slots.findIndex((e) => e.actions.length);
-      this.selectedSlot = slotIdx >= 0 ? slotIdx : 1;
-    } else if (mode == EditorMode.Events) {
+    if (mode == EditorMode.Events) {
       // fork: select the first event
       const idxs = eventIndices(this.schedule.entries[this.selectedEntry!].slots);
       this.selectedSlot = idxs.length ? idxs[0] : null;
@@ -95,7 +94,9 @@ export class DialogSchedulerEditor extends LitElement {
       ? EditorMode.Events
       : isTimeSchemeType
         ? EditorMode.Scheme
-        : this._params?.cardConfig.default_editor || EditorMode.Single;
+        : this._params?.cardConfig.default_editor == EditorMode.Scheme
+          ? EditorMode.Scheme
+          : EditorMode.Events;
     if (this._viewMode == EditorMode.Scheme) this._normalizeScheme();
 
     await this.updateComplete;
@@ -152,6 +153,15 @@ export class DialogSchedulerEditor extends LitElement {
                 : localize('ui.panel.common.new_schedule', this.hass)
             }
           </div>
+          ${
+            this._panel == 'main'
+              ? html`
+                  <div slot="subtitle" class="mode-line">
+                    ${this._renderModeLine()}
+                  </div>
+                `
+              : nothing
+          }
         </ha-dialog-header>
 
         <div class="content">
@@ -223,6 +233,26 @@ export class DialogSchedulerEditor extends LitElement {
     if (changedProps.includes('selectedSlot')) {
       this.selectedSlot = ev.detail.selectedSlot;
     }
+  }
+
+  /** fork: current mode (icon + name); the icon switches to the other mode */
+  private _renderModeLine() {
+    const isScheme = this._viewMode == EditorMode.Scheme;
+    const other = isScheme ? EditorMode.Events : EditorMode.Scheme;
+    const switchLabel = localize(`ui.panel.editor.toggle_${other}_mode`, this.hass);
+    return html`
+      <ha-icon-button
+        .path=${isScheme ? mdiChartGantt : mdiFormatListBulleted}
+        .label=${switchLabel}
+        title=${switchLabel}
+        @click=${(ev: Event) => {
+          ev.stopPropagation();
+          this._setViewMode(new CustomEvent('setViewMode', { detail: other }));
+          (ev.currentTarget as HTMLElement).blur();
+        }}
+      ></ha-icon-button>
+      <span>${localize(`ui.panel.editor.mode_name.${this._viewMode}`, this.hass)}</span>
+    `;
   }
 
   /**

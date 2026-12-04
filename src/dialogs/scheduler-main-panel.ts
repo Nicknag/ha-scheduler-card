@@ -5,8 +5,7 @@ import {
   mdiPencil,
   mdiShapeRectanglePlus,
   mdiTrashCanOutline,
-  mdiFlag,
-  mdiFlagOutline,
+  mdiArrowCollapseUp,
 } from '@mdi/js';
 import { CSSResultGroup, LitElement, PropertyValues, css, html } from 'lit';
 import { customElement, property, state } from 'lit/decorators';
@@ -99,18 +98,6 @@ export class SchedulerMainPanel extends LitElement {
                 @click=${(ev: Event) => this._showWeekdayDialog(ev, num)}
               ></ha-icon-button>
             </div>
-            <div class="weekdays-actions">
-              ${[EditorMode.Single, EditorMode.Scheme, EditorMode.Events]
-          .filter((mode) => mode != this.viewMode)
-          .map(
-            (mode) => html`
-                    <ha-button appearance="plain" size="small" @click=${() => this.setViewMode(mode)}>
-                      ${localize(`ui.panel.editor.toggle_${mode}_mode`, this.hass)}
-                      <ha-icon slot="end" icon="mdi:swap-horizontal"></ha-icon>
-                    </ha-button>
-                  `
-          )}
-            </div>
           </div>
 
           ${this.viewMode == EditorMode.Scheme
@@ -131,7 +118,13 @@ export class SchedulerMainPanel extends LitElement {
                   ${this.renderSchemeList(num)}
                 `
           : this.viewMode == EditorMode.Events
-            ? this.renderEvents(num)
+            ? html`
+                  <div class="editor-header">
+                    <div class="weekdays">${this.hass.localize('ui.dialogs.helper_settings.input_datetime.time')}:</div>
+                    ${this.renderEventActionButtons(num)}
+                  </div>
+                  ${this.renderEvents(num)}
+                `
             : html`
                   ${this.hass.localize('ui.dialogs.helper_settings.input_datetime.time')}:
                   <scheduler-time-picker
@@ -189,13 +182,9 @@ export class SchedulerMainPanel extends LitElement {
               <div class="row-buttons">
                 <ha-icon-button
                   class="${i == 0 ? 'day-start' : ''}"
-                  .path=${i == 0 ? mdiFlag : mdiFlagOutline}
-                  .label=${i == 0
-                    ? localize('ui.panel.editor.day_start', this.hass)
-                    : localize('ui.panel.editor.set_day_start', this.hass)}
-                  title=${i == 0
-                    ? localize('ui.panel.editor.day_start', this.hass)
-                    : localize('ui.panel.editor.set_day_start', this.hass)}
+                  .path=${mdiArrowCollapseUp}
+                  .label=${localize('ui.panel.editor.set_day_start', this.hass)}
+                  title=${localize('ui.panel.editor.set_day_start', this.hass)}
                   @click=${(ev: Event) => {
                     ev.stopPropagation();
                     if (i == 0) return;
@@ -269,13 +258,51 @@ export class SchedulerMainPanel extends LitElement {
           `;
         })}
       </div>
-      <ha-button appearance="plain" size="small" @click=${() => {
-        this.selectedEntry = entryIdx;
-        this._addEvent();
-      }}>
-        <ha-icon slot="start" icon="mdi:plus"></ha-icon>
-        ${localize('ui.panel.editor.add_event', this.hass)}
-      </ha-button>
+    `;
+  }
+
+  /** fork: previous / next / add / delete for the standard mode, like the scheme mode buttons */
+  renderEventActionButtons(entryIdx: number) {
+    const slots = this.schedule.entries[entryIdx].slots;
+    const idxs = eventIndices(slots);
+    const pos = this.selectedSlot === null ? -1 : idxs.indexOf(this.selectedSlot);
+    const select = (ev: Event, idx: number | undefined) => {
+      if (idx === undefined) return;
+      this.selectedEntry = entryIdx;
+      this._updateSelectedSlot(idx);
+      (ev.target as HTMLElement).blur();
+    };
+    return html`
+      <div class="actions">
+        <ha-icon-button .path=${mdiChevronLeft} @click=${(ev: Event) => select(ev, idxs[pos - 1])} ?disabled=${pos < 1}>
+        </ha-icon-button>
+        <ha-icon-button
+          .path=${mdiChevronRight}
+          @click=${(ev: Event) => select(ev, idxs[pos + 1])}
+          ?disabled=${pos < 0 || pos >= idxs.length - 1}
+        >
+        </ha-icon-button>
+        <ha-icon-button
+          .path=${mdiShapeRectanglePlus}
+          @click=${(ev: Event) => {
+            this.selectedEntry = entryIdx;
+            this._addEvent();
+            (ev.target as HTMLElement).blur();
+          }}
+        >
+        </ha-icon-button>
+        <ha-icon-button
+          .path=${mdiTrashCanOutline}
+          @click=${(ev: Event) => {
+            if (pos < 0) return;
+            this.selectedEntry = entryIdx;
+            this._removeEvent(this.selectedSlot!);
+            (ev.target as HTMLElement).blur();
+          }}
+          ?disabled=${pos < 0 || idxs.length <= 1}
+        >
+        </ha-icon-button>
+      </div>
     `;
   }
 
@@ -930,8 +957,9 @@ export class SchedulerMainPanel extends LitElement {
         display: flex;
         align-items: center;
       }
+      /* the first row is the start of day: no "set as start of day" button (keeps the space for alignment) */
       div.event-row ha-icon-button.day-start {
-        color: var(--primary-color);
+        visibility: hidden;
       }
       div.scheme-list {
         margin-top: 12px;

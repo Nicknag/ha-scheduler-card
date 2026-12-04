@@ -37,6 +37,20 @@ export const EditorDialogStyles = css`
     display: block;
     margin-bottom: 8px;
   }
+  /* fork: current mode below the schedule name */
+  .mode-line {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-inline-start: -12px;
+    color: var(--secondary-text-color);
+    font-size: 14px;
+  }
+  .mode-line ha-icon-button {
+    color: var(--primary-color);
+    --mdc-icon-button-size: 36px;
+    --mdc-icon-size: 20px;
+  }
   .content {
     padding: 0px 24px 16px 24px;
   }

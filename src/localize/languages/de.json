@@ -153,7 +153,7 @@
         "add_action": "Aktion hinzufügen",
         "select_timeslot": "Wähle ein Zeitfenster aus",
         "toggle_single_mode": "Zum Einzelmodus",
-        "toggle_scheme_mode": "Zum Schemamodus",
+        "toggle_scheme_mode": "Zum Schemamodus wechseln",
         "validation_errors": {
           "overlapping_time": "Der Zeitplan weist Überschneidungen auf.",
           "missing_target_entity": "Bei einer oder mehreren Aktionen fehlt eine Zielentität.",
@@ -161,7 +161,7 @@
           "missing_action": "Zeitplan enthält keine Aktionen",
           "sequence_too_long": "Ereignisse am Folgetag müssen weniger als 24 Stunden nach dem ersten Ereignis liegen"
         },
-        "toggle_events_mode": "Zum Mehrfachmodus",
+        "toggle_events_mode": "Zum Standardmodus wechseln",
         "add_event": "Ereignis hinzufügen",
         "select_event": "Wähle ein Ereignis aus",
         "no_action": "Noch keine Aktion",
@@ -172,7 +172,12 @@
         "after_completion": {
           "pause": "Danach automatisch stoppen",
           "single": "Danach automatisch löschen"
-        }
+        },
+        "mode_name": {
+          "events": "Standardmodus",
+          "scheme": "Schemamodus"
+        },
+        "period": "Zeitraum"
       },
       "options": {
         "conditions": {
@@ -228,7 +233,7 @@
             "options": {
               "single": "Einzelmodus",
               "scheme": "Schemamodus",
-              "events": "Mehrfachmodus"
+              "events": "Standardmodus"
             }
           },
           "sort_by": {
