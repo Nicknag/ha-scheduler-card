@@ -46,18 +46,10 @@ export class SchedulerItemRow extends LitElement {
         >
           ${this.renderDisplayItem(this.config.display_options?.primary_info || DEFAULT_PRIMARY_INFO_DISPLAY)}
           <div class="secondary">
-            ${this.renderDisplayItem(this.config.display_options?.secondary_info || DEFAULT_SECONDARY_INFO_DISPLAY)}
-            ${
-              // fork: extra line when the schedule stops / deletes itself after completion
-              this.schedule.repeat_type == TRepeatType.Pause || this.schedule.repeat_type == TRepeatType.Single
-                ? html`<span class="after-completion">
-                    <ha-icon
-                      icon="${this.schedule.repeat_type == TRepeatType.Pause ? 'mdi:stop' : 'mdi:trash-can-outline'}"
-                    ></ha-icon>
-                    ${localize(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`, this.hass)}
-                  </span>`
-                : ''
-            }
+            ${this.renderDisplayItem(
+              this.config.display_options?.secondary_info || DEFAULT_SECONDARY_INFO_DISPLAY,
+              this.renderAfterCompletion()
+            )}
           </div>
         </div>
         <div class="state">
@@ -81,7 +73,16 @@ export class SchedulerItemRow extends LitElement {
     }
   }
 
-  private renderDisplayItem(displayItem: string | string[]) {
+  /** fork: icon at the end of the last secondary line when the schedule stops / deletes itself after completion */
+  private renderAfterCompletion() {
+    if (this.schedule.repeat_type != TRepeatType.Pause && this.schedule.repeat_type != TRepeatType.Single) return null;
+    const text = localize(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`, this.hass);
+    return html`<span class="after-completion" title="${text}"
+      ><ha-icon icon="${this.schedule.repeat_type == TRepeatType.Pause ? 'mdi:stop' : 'mdi:trash-can-outline'}"></ha-icon
+    ></span>`;
+  }
+
+  private renderDisplayItem(displayItem: string | string[], suffix: unknown = null) {
     const replacePreservedTags = (input: string) => {
       const parts = input.split('<relative-time></relative-time>');
       if (parts.length > 1) {
@@ -100,9 +101,11 @@ export class SchedulerItemRow extends LitElement {
       return unsafeHTML(input);
     };
 
-    return computeScheduleDisplay(this.schedule, displayItem, this.hass, this.config.customize)
-      .filter((e) => e.length)
-      .map((e) => html`${replacePreservedTags(e)}<br />`);
+    const lines = computeScheduleDisplay(this.schedule, displayItem, this.hass, this.config.customize).filter(
+      (e) => e.length
+    );
+    if (!lines.length && suffix) return html`${suffix}<br />`;
+    return lines.map((e, i) => html`${replacePreservedTags(e)}${i == lines.length - 1 && suffix ? suffix : ''}<br />`);
   }
 
   private _handleItemClick(_ev: Event) {
@@ -129,8 +132,9 @@ export class SchedulerItemRow extends LitElement {
       }
       span.after-completion {
         display: inline-flex;
-        align-items: center;
-        gap: 4px;
+        vertical-align: text-bottom;
+        margin-inline-start: 4px;
+        cursor: help;
       }
       span.after-completion ha-icon {
         --mdc-icon-size: 16px;

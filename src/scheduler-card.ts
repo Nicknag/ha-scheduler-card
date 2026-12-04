@@ -287,8 +287,6 @@ export class SchedulerCard extends LitElement {
             ? Object.values(this.schedules)
             : Object.values(this.schedules).filter((e) => isIncludedSchedule(e, this._config));
           cardSize += shown.length * rowSize;
-          // fork: extra line for schedules that stop / delete themselves after completion
-          cardSize += shown.filter((e) => ['pause', 'single'].includes(e.repeat_type)).length * 0.5;
         }
         clearInterval(wait);
         res(Math.round(cardSize));

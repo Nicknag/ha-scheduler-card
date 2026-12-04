@@ -2830,13 +2830,7 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
         >
           ${this.renderDisplayItem((null===(s=this.config.display_options)||void 0===s?void 0:s.primary_info)||ut)}
           <div class="secondary">
-            ${this.renderDisplayItem((null===(a=this.config.display_options)||void 0===a?void 0:a.secondary_info)||pt)}
-            ${this.schedule.repeat_type==be.Pause||this.schedule.repeat_type==be.Single?R`<span class="after-completion">
-                    <ha-icon
-                      icon="${this.schedule.repeat_type==be.Pause?"mdi:stop":"mdi:trash-can-outline"}"
-                    ></ha-icon>
-                    ${ws(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`,this.hass)}
-                  </span>`:""}
+            ${this.renderDisplayItem((null===(a=this.config.display_options)||void 0===a?void 0:a.secondary_info)||pt,this.renderAfterCompletion())}
           </div>
         </div>
         <div class="state">
@@ -2850,11 +2844,13 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
         <hui-warning .hass=${this.hass} @click=${this._handleItemClick}>
           <span style="white-space: normal"> Failed to display schedule ${this.schedule.entity_id}. Reason: ${e} </span>
         </hui-warning>
-      `}}renderDisplayItem(e){const t=e=>{const t=e.split("<relative-time></relative-time>");if(t.length>1){const e=this.schedule.timestamps[this.schedule.next_entries[0]||0];return R`
+      `}}renderAfterCompletion(){if(this.schedule.repeat_type!=be.Pause&&this.schedule.repeat_type!=be.Single)return null;const e=ws(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`,this.hass);return R`<span class="after-completion" title="${e}"
+      ><ha-icon icon="${this.schedule.repeat_type==be.Pause?"mdi:stop":"mdi:trash-can-outline"}"></ha-icon
+    ></span>`}renderDisplayItem(e,t=null){const i=e=>{const t=e.split("<relative-time></relative-time>");if(t.length>1){const e=this.schedule.timestamps[this.schedule.next_entries[0]||0];return R`
           ${t[0]?Qo(t[0]):""}
           <scheduler-relative-time .hass=${this.hass} .datetime=${new Date(e)}> </scheduler-relative-time>
           ${t[1]?Qo(t[1]):""}
-        `}if(null!==e.match(/^(<tag>[^<]*<\/tag>)+$/)){const t=e.split(/<tag>([^<]*)<\/tag>/).filter(e=>e);return R` <div class="tags">${null==t?void 0:t.map(e=>R`<span class="tag">${e}</span>`)}</div>`}return Qo(e)};return la(this.schedule,e,this.hass,this.config.customize).filter(e=>e.length).map(e=>R`${t(e)}<br />`)}_handleItemClick(e){const t=new CustomEvent("editClick",{detail:{schedule_id:this.schedule_id}});this.dispatchEvent(t)}_handleIconClick(e){const t=new CustomEvent("editClick",{detail:{schedule_id:this.schedule_id}});this.dispatchEvent(t)}_toggleEnableDisable(e){const t=e.target.checked;this.hass.callService("switch",t?"turn_on":"turn_off",{entity_id:this.schedule.entity_id})}static get styles(){return d`
+        `}if(null!==e.match(/^(<tag>[^<]*<\/tag>)+$/)){const t=e.split(/<tag>([^<]*)<\/tag>/).filter(e=>e);return R` <div class="tags">${null==t?void 0:t.map(e=>R`<span class="tag">${e}</span>`)}</div>`}return Qo(e)},s=la(this.schedule,e,this.hass,this.config.customize).filter(e=>e.length);return!s.length&&t?R`${t}<br />`:s.map((e,a)=>R`${i(e)}${a==s.length-1&&t?t:""}<br />`)}_handleItemClick(e){const t=new CustomEvent("editClick",{detail:{schedule_id:this.schedule_id}});this.dispatchEvent(t)}_handleIconClick(e){const t=new CustomEvent("editClick",{detail:{schedule_id:this.schedule_id}});this.dispatchEvent(t)}_toggleEnableDisable(e){const t=e.target.checked;this.hass.callService("switch",t?"turn_on":"turn_off",{entity_id:this.schedule.entity_id})}static get styles(){return d`
       :host {
         display: flex;
         align-items: center;
@@ -2862,8 +2858,9 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
       }
       span.after-completion {
         display: inline-flex;
-        align-items: center;
-        gap: 4px;
+        vertical-align: text-bottom;
+        margin-inline-start: 4px;
+        cursor: help;
       }
       span.after-completion ha-icon {
         --mdc-icon-size: 16px;
@@ -3017,7 +3014,7 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
                       `}
               </div>`:""}
       </ha-card>
-    `}async loadSchedules(){Oe(this.hass).then(e=>{this.schedules=ha(e,this._config,this.hass)}).catch(e=>{this.schedules=[],this.connectionError=!0})}async getCardSize(){return new Promise(e=>{let t=0;const i=setInterval(()=>{var s;if(t++,!this._config||!this.schedules&&!this.connectionError&&t<50)return;let a=this._config.title||this._config.show_header_toggle?3:1;this._config.show_add_button&&(a+=1);const o=(([(null===(s=this._config.display_options)||void 0===s?void 0:s.secondary_info)||[]].flat().length||2)+1)/2;if(this.schedules){const e=this.showDiscovered?Object.values(this.schedules):Object.values(this.schedules).filter(e=>zs(e,this._config));a+=e.length*o,a+=.5*e.filter(e=>["pause","single"].includes(e.repeat_type)).length}clearInterval(i),e(Math.round(a))},50)})}_retryConnection(){setTimeout(async()=>{await this.loadSchedules()},100),this.connectionError=!1,this.requestUpdate()}async handleScheduleItemUpdated(e){"scheduler_item_removed"!=e.event?ua(this.hass,e.schedule_id).then(t=>{const i=this.schedules.findIndex(t=>t.schedule_id==e.schedule_id),s=i>=0?this.schedules[i]:null;let a=[...this.schedules||[]];!t||!1===this._config.discover_existing&&!zs(t,this._config)?s&&(a=a.filter(t=>t.schedule_id!==e.schedule_id)):s?s.timestamps[s.next_entries[0]||0]==t.timestamps[t.next_entries[0]||0]?a=Object.assign(a,{[i]:t}):(a=Object.assign(a,{[i]:t}),a=ha(a,this._config,this.hass)):a=ha([...a,t],this._config,this.hass),this.schedules=[...a]}):this.schedules=(this.schedules||[]).filter(t=>t.schedule_id!==e.schedule_id)}_handleEditClick(e,t){if(!this.schedules)return;const i={schedule:lt(t,this.hass),cardConfig:this._config,editItem:t.schedule_id};pa(e.target,"show-dialog",{dialogTag:"dialog-scheduler-editor",dialogImport:()=>Promise.resolve().then(function(){return Jo}),dialogParams:i})}_addClick(e){const t=[this._config.tags||[]].flat().filter(e=>!["none","disabled","enabled"].includes(e));let i=this._config.default_editor==me.Scheme?JSON.parse(JSON.stringify(gt)):JSON.parse(JSON.stringify(vt));const s={schedule:Object.assign(Object.assign({},i),{tags:1==t.length?t:[]}),cardConfig:this._config};pa(this,"show-dialog",{dialogTag:"dialog-scheduler-editor",dialogImport:()=>Promise.resolve().then(function(){return Jo}),dialogParams:s})}toggleDisableAll(e){if(!this.hass||!this.schedules)return;const t=e.target.checked,i=Object.values(this.schedules).filter(e=>this.showDiscovered||zs(e,this._config));i.forEach(e=>{this.hass.callService("switch",t?"turn_on":"turn_off",{entity_id:e.entity_id})})}static getConfigElement(){return document.createElement("scheduler-card-editor")}},e.SchedulerCard.styles=d`
+    `}async loadSchedules(){Oe(this.hass).then(e=>{this.schedules=ha(e,this._config,this.hass)}).catch(e=>{this.schedules=[],this.connectionError=!0})}async getCardSize(){return new Promise(e=>{let t=0;const i=setInterval(()=>{var s;if(t++,!this._config||!this.schedules&&!this.connectionError&&t<50)return;let a=this._config.title||this._config.show_header_toggle?3:1;this._config.show_add_button&&(a+=1);const o=(([(null===(s=this._config.display_options)||void 0===s?void 0:s.secondary_info)||[]].flat().length||2)+1)/2;if(this.schedules){const e=this.showDiscovered?Object.values(this.schedules):Object.values(this.schedules).filter(e=>zs(e,this._config));a+=e.length*o}clearInterval(i),e(Math.round(a))},50)})}_retryConnection(){setTimeout(async()=>{await this.loadSchedules()},100),this.connectionError=!1,this.requestUpdate()}async handleScheduleItemUpdated(e){"scheduler_item_removed"!=e.event?ua(this.hass,e.schedule_id).then(t=>{const i=this.schedules.findIndex(t=>t.schedule_id==e.schedule_id),s=i>=0?this.schedules[i]:null;let a=[...this.schedules||[]];!t||!1===this._config.discover_existing&&!zs(t,this._config)?s&&(a=a.filter(t=>t.schedule_id!==e.schedule_id)):s?s.timestamps[s.next_entries[0]||0]==t.timestamps[t.next_entries[0]||0]?a=Object.assign(a,{[i]:t}):(a=Object.assign(a,{[i]:t}),a=ha(a,this._config,this.hass)):a=ha([...a,t],this._config,this.hass),this.schedules=[...a]}):this.schedules=(this.schedules||[]).filter(t=>t.schedule_id!==e.schedule_id)}_handleEditClick(e,t){if(!this.schedules)return;const i={schedule:lt(t,this.hass),cardConfig:this._config,editItem:t.schedule_id};pa(e.target,"show-dialog",{dialogTag:"dialog-scheduler-editor",dialogImport:()=>Promise.resolve().then(function(){return Jo}),dialogParams:i})}_addClick(e){const t=[this._config.tags||[]].flat().filter(e=>!["none","disabled","enabled"].includes(e));let i=this._config.default_editor==me.Scheme?JSON.parse(JSON.stringify(gt)):JSON.parse(JSON.stringify(vt));const s={schedule:Object.assign(Object.assign({},i),{tags:1==t.length?t:[]}),cardConfig:this._config};pa(this,"show-dialog",{dialogTag:"dialog-scheduler-editor",dialogImport:()=>Promise.resolve().then(function(){return Jo}),dialogParams:s})}toggleDisableAll(e){if(!this.hass||!this.schedules)return;const t=e.target.checked,i=Object.values(this.schedules).filter(e=>this.showDiscovered||zs(e,this._config));i.forEach(e=>{this.hass.callService("switch",t?"turn_on":"turn_off",{entity_id:e.entity_id})})}static getConfigElement(){return document.createElement("scheduler-card-editor")}},e.SchedulerCard.styles=d`
     .card-header {
       display: flex;
       justify-content: space-between;
@@ -3064,4 +3061,4 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
     .card-actions > * {
       display: flex;
     }
-  `,i([ce({attribute:!1})],e.SchedulerCard.prototype,"hass",void 0),i([ce()],e.SchedulerCard.prototype,"_config",void 0),i([he()],e.SchedulerCard.prototype,"schedules",void 0),i([he()],e.SchedulerCard.prototype,"showDiscovered",void 0),e.SchedulerCard=i([de("scheduler-card")],e.SchedulerCard),window.customCards=window.customCards||[],window.customCards.push({type:"scheduler-card",name:"Scheduler Card",description:"Card to manage schedule entities made with scheduler-component."}),console.info(`%c  SCHEDULER-CARD  \n%c  Version: ${"v4.0.20-fork.11".padEnd(7," ")}`,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray"),e}({});
+  `,i([ce({attribute:!1})],e.SchedulerCard.prototype,"hass",void 0),i([ce()],e.SchedulerCard.prototype,"_config",void 0),i([he()],e.SchedulerCard.prototype,"schedules",void 0),i([he()],e.SchedulerCard.prototype,"showDiscovered",void 0),e.SchedulerCard=i([de("scheduler-card")],e.SchedulerCard),window.customCards=window.customCards||[],window.customCards.push({type:"scheduler-card",name:"Scheduler Card",description:"Card to manage schedule entities made with scheduler-component."}),console.info(`%c  SCHEDULER-CARD  \n%c  Version: ${"v4.0.20-fork.12".padEnd(7," ")}`,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray"),e}({});
