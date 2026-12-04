@@ -67,7 +67,7 @@ export class DialogSelectWeekdays extends LitElement {
                     .path=${mdiClose}
                   ></ha-icon-button>
                 `
-          };
+          }
           <div slot="title">${localize('ui.dialog.weekday_picker.title', this.hass)}</div>
         </ha-dialog-header>
         <div class="wrapper">

@@ -1207,6 +1207,11 @@ var se,ae;class oe extends y{constructor(){super(...arguments),this.renderOption
     background-color: var(--mdc-theme-surface, #fff);
     border-top: 1px solid var(--divider-color);
   }
+  /* fork: name field for new schedules */
+  ha-input.name-input {
+    display: block;
+    margin-bottom: 8px;
+  }
   .content {
     padding: 0px 24px 16px 24px;
   }
@@ -1685,7 +1690,7 @@ var se,ae;class oe extends y{constructor(){super(...arguments),this.renderOption
                     .label=${rs("ui.dialogs.more_info_control.dismiss",this.hass)}
                     .path=${Ks}
                   ></ha-icon-button>
-                `};
+                `}
           <div slot="title">${Yi("ui.dialog.weekday_picker.title",this.hass)}</div>
         </ha-dialog-header>
         <div class="wrapper">
@@ -2688,6 +2693,14 @@ var se,ae;class oe extends y{constructor(){super(...arguments),this.renderOption
 
         <div class="content">
           ${"main"==this._panel?q`
+                  ${this._params.editItem?V:q`
+                          <ha-input
+                            class="name-input"
+                            .label=${rs("ui.common.name",this.hass)}
+                            .value=${this.schedule.name||""}
+                            @input=${e=>{this.schedule=Object.assign(Object.assign({},this.schedule),{name:e.target.value.trim()})}}
+                          ></ha-input>
+                        `}
                   <scheduler-main-panel
                     .hass=${this.hass}
                     .config=${this._params.cardConfig}
@@ -2967,4 +2980,4 @@ var se,ae;class oe extends y{constructor(){super(...arguments),this.renderOption
     .card-actions > * {
       display: flex;
     }
-  `,t([le({attribute:!1})],e.SchedulerCard.prototype,"hass",void 0),t([le()],e.SchedulerCard.prototype,"_config",void 0),t([ce()],e.SchedulerCard.prototype,"schedules",void 0),t([ce()],e.SchedulerCard.prototype,"showDiscovered",void 0),e.SchedulerCard=t([re("scheduler-card")],e.SchedulerCard),window.customCards=window.customCards||[],window.customCards.push({type:"scheduler-card",name:"Scheduler Card",description:"Card to manage schedule entities made with scheduler-component."}),console.info(`%c  SCHEDULER-CARD  \n%c  Version: ${"v4.0.20-fork.6".padEnd(7," ")}`,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray"),e}({});
+  `,t([le({attribute:!1})],e.SchedulerCard.prototype,"hass",void 0),t([le()],e.SchedulerCard.prototype,"_config",void 0),t([ce()],e.SchedulerCard.prototype,"schedules",void 0),t([ce()],e.SchedulerCard.prototype,"showDiscovered",void 0),e.SchedulerCard=t([re("scheduler-card")],e.SchedulerCard),window.customCards=window.customCards||[],window.customCards.push({type:"scheduler-card",name:"Scheduler Card",description:"Card to manage schedule entities made with scheduler-component."}),console.info(`%c  SCHEDULER-CARD  \n%c  Version: ${"v4.0.20-fork.7".padEnd(7," ")}`,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray"),e}({});

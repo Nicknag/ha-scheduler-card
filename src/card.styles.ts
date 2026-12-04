@@ -32,6 +32,11 @@ export const EditorDialogStyles = css`
     background-color: var(--mdc-theme-surface, #fff);
     border-top: 1px solid var(--divider-color);
   }
+  /* fork: name field for new schedules */
+  ha-input.name-input {
+    display: block;
+    margin-bottom: 8px;
+  }
   .content {
     padding: 0px 24px 16px 24px;
   }

@@ -1,5 +1,5 @@
 import { mdiArrowLeft, mdiClose, mdiCogOutline } from '@mdi/js';
-import { LitElement, PropertyValues, html } from 'lit';
+import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators';
 import { CardConfig, EditorMode, Schedule, ScheduleEntry } from '../types';
 import { EditorDialogStyles } from '../card.styles';
@@ -153,6 +153,21 @@ export class DialogSchedulerEditor extends LitElement {
           ${
             this._panel == 'main'
               ? html`
+                  ${
+                    // fork: name field right away when creating a new schedule
+                    !this._params.editItem
+                      ? html`
+                          <ha-input
+                            class="name-input"
+                            .label=${hassLocalize('ui.common.name', this.hass)}
+                            .value=${this.schedule.name || ''}
+                            @input=${(ev: InputEvent) => {
+                              this.schedule = { ...this.schedule, name: (ev.target as HTMLInputElement).value.trim() };
+                            }}
+                          ></ha-input>
+                        `
+                      : nothing
+                  }
                   <scheduler-main-panel
                     .hass=${this.hass}
                     .config=${this._params.cardConfig}
