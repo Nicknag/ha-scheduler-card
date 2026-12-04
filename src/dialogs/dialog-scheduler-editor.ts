@@ -1,4 +1,4 @@
-import { mdiArrowLeft, mdiChartGantt, mdiClose, mdiCogOutline, mdiFormatListBulleted } from '@mdi/js';
+import { mdiArrowLeft, mdiClose, mdiCogOutline, mdiSwapHorizontal } from '@mdi/js';
 import { LitElement, PropertyValues, html, nothing } from 'lit';
 import { customElement, property, state } from 'lit/decorators';
 import { CardConfig, EditorMode, Schedule, ScheduleEntry } from '../types';
@@ -235,14 +235,15 @@ export class DialogSchedulerEditor extends LitElement {
     }
   }
 
-  /** fork: current mode (icon + name); the icon switches to the other mode */
+  /** fork: current mode (name + switch icon); the icon switches to the other mode */
   private _renderModeLine() {
     const isScheme = this._viewMode == EditorMode.Scheme;
     const other = isScheme ? EditorMode.Events : EditorMode.Scheme;
     const switchLabel = localize(`ui.panel.editor.toggle_${other}_mode`, this.hass);
     return html`
+      <span>${localize(`ui.panel.editor.mode_name.${this._viewMode}`, this.hass)}</span>
       <ha-icon-button
-        .path=${isScheme ? mdiChartGantt : mdiFormatListBulleted}
+        .path=${mdiSwapHorizontal}
         .label=${switchLabel}
         title=${switchLabel}
         @click=${(ev: Event) => {
@@ -251,7 +252,6 @@ export class DialogSchedulerEditor extends LitElement {
           (ev.currentTarget as HTMLElement).blur();
         }}
       ></ha-icon-button>
-      <span>${localize(`ui.panel.editor.mode_name.${this._viewMode}`, this.hass)}</span>
     `;
   }
 

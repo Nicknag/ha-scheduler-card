@@ -177,7 +177,9 @@
           "events": "Standardmodus",
           "scheme": "Schemamodus"
         },
-        "period": "Zeitraum"
+        "period": "Zeitraum",
+        "event_n": "Ereignis {n}",
+        "timeslot_n": "Zeitfenster {n}"
       },
       "options": {
         "conditions": {

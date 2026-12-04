@@ -140,7 +140,7 @@ export class SchedulerMainPanel extends LitElement {
         }
         `
     )}
-      ${this.renderSlot()}
+      ${this.renderSlotBox()}
     `;
   }
 
@@ -174,6 +174,7 @@ export class SchedulerMainPanel extends LitElement {
               this._updateSelectedSlot(i);
             }}
             >
+              <span class="badge">${i + 1}</span>
               <span class="event-time"
                 >${computeTimeDisplay(slot.start, slot.stop, this.hass)}${endsNextDay ? ` (${nextDay})` : ''}</span
               >
@@ -218,7 +219,7 @@ export class SchedulerMainPanel extends LitElement {
     const idxs = eventIndices(slots);
     return html`
       <div class="event-list">
-        ${idxs.map((slotIdx) => {
+        ${idxs.map((slotIdx, k) => {
           const slot = slots[slotIdx];
           const action = slot.actions.length ? slot.actions[0] : undefined;
           let label = localize('ui.panel.editor.no_action', this.hass);
@@ -238,6 +239,7 @@ export class SchedulerMainPanel extends LitElement {
               this._updateSelectedSlot(slotIdx);
             }}
             >
+              <span class="badge">${k + 1}</span>
               <span class="event-time"
                 >${computeTimeDisplay(slot.start, undefined, this.hass)}${slot.day_offset
                   ? ` (${localize('ui.panel.editor.next_day', this.hass)})`
@@ -423,6 +425,31 @@ export class SchedulerMainPanel extends LitElement {
         >
         </ha-icon-button>
       </div>
+    `;
+  }
+
+  /** fork: the settings of the selected event / time slot in a box, labelled "Ereignis 2" / "Zeitfenster 2" */
+  renderSlotBox() {
+    const content = this.renderSlot();
+    if (this.selectedEntry === null || this.selectedSlot === null) return content;
+    const slots = this.schedule.entries[this.selectedEntry].slots;
+    const slot = slots[this.selectedSlot];
+    if (!slot) return content;
+    let n: number;
+    let key: string;
+    if (this.viewMode == EditorMode.Events) {
+      if (slot.stop !== undefined) return content;
+      n = eventIndices(slots).indexOf(this.selectedSlot) + 1;
+      key = 'ui.panel.editor.event_n';
+    } else {
+      n = this.selectedSlot + 1;
+      key = 'ui.panel.editor.timeslot_n';
+    }
+    return html`
+      <fieldset class="slot-box">
+        <legend>${localize(key, this.hass, '{n}', String(n))}</legend>
+        ${content}
+      </fieldset>
     `;
   }
 
@@ -942,6 +969,31 @@ export class SchedulerMainPanel extends LitElement {
       div.event-row.selected {
         background: rgba(var(--rgb-primary-color), 0.16);
       }
+      div.event-row .badge {
+        flex: 0 0 auto;
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: var(--primary-color);
+        color: var(--text-primary-color, #fff);
+        font-size: 12px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      fieldset.slot-box {
+        border: 1px solid var(--divider-color);
+        border-radius: 12px;
+        padding: 4px 12px 12px;
+        margin: 12px 0 8px;
+        min-width: 0;
+      }
+      fieldset.slot-box legend {
+        padding: 0 6px;
+        font-weight: 500;
+        color: var(--primary-color);
+      }
       div.event-row .event-time {
         flex: 0 0 auto;
         min-width: 80px;
@@ -972,13 +1024,17 @@ export class SchedulerMainPanel extends LitElement {
       @media all and (max-width: 450px) {
         div.event-row {
           display: grid;
-          grid-template-columns: auto 1fr auto;
+          grid-template-columns: auto auto 1fr auto;
           grid-template-areas:
-            'time time delete'
-            'icon action delete';
+            'badge time time delete'
+            'badge icon action delete';
           column-gap: 8px;
           row-gap: 2px;
           padding: 6px 4px 6px 12px;
+        }
+        div.event-row .badge {
+          grid-area: badge;
+          align-self: center;
         }
         div.event-row .event-time {
           grid-area: time;

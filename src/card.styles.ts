@@ -42,7 +42,6 @@ export const EditorDialogStyles = css`
     display: flex;
     align-items: center;
     gap: 2px;
-    margin-inline-start: -12px;
     color: var(--secondary-text-color);
     font-size: 14px;
   }

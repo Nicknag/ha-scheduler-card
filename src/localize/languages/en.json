@@ -177,7 +177,9 @@
           "events": "Standard mode",
           "scheme": "Scheme mode"
         },
-        "period": "Period"
+        "period": "Period",
+        "event_n": "Event {n}",
+        "timeslot_n": "Time slot {n}"
       },
       "options": {
         "conditions": {
