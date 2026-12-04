@@ -398,6 +398,7 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
         --mdc-icon-size: 20px;
         flex: 0 0 auto;
         align-self: center;
+        margin-left: 4px;
         margin-right: -8px;
         color: rgba(0, 0, 0, 0.54);
       }
@@ -3154,4 +3155,4 @@ var ae,oe;class ne extends f{constructor(){super(...arguments),this.renderOption
     .card-actions > * {
       display: flex;
     }
-  `,i([ce({attribute:!1})],e.SchedulerCard.prototype,"hass",void 0),i([ce()],e.SchedulerCard.prototype,"_config",void 0),i([he()],e.SchedulerCard.prototype,"schedules",void 0),i([he()],e.SchedulerCard.prototype,"showDiscovered",void 0),e.SchedulerCard=i([de("scheduler-card")],e.SchedulerCard),window.customCards=window.customCards||[],window.customCards.push({type:"scheduler-card",name:"Scheduler Card",description:"Card to manage schedule entities made with scheduler-component."}),console.info(`%c  SCHEDULER-CARD  \n%c  Version: ${"v4.0.20-fork.16".padEnd(7," ")}`,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray"),e}({});
+  `,i([ce({attribute:!1})],e.SchedulerCard.prototype,"hass",void 0),i([ce()],e.SchedulerCard.prototype,"_config",void 0),i([he()],e.SchedulerCard.prototype,"schedules",void 0),i([he()],e.SchedulerCard.prototype,"showDiscovered",void 0),e.SchedulerCard=i([de("scheduler-card")],e.SchedulerCard),window.customCards=window.customCards||[],window.customCards.push({type:"scheduler-card",name:"Scheduler Card",description:"Card to manage schedule entities made with scheduler-component."}),console.info(`%c  SCHEDULER-CARD  \n%c  Version: ${"v4.0.20-fork.17".padEnd(7," ")}`,"color: orange; font-weight: bold; background: black","color: white; font-weight: bold; background: dimgray"),e}({});

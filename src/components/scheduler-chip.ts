@@ -172,6 +172,7 @@ export class SchedulerChip extends LitElement {
         --mdc-icon-size: 20px;
         flex: 0 0 auto;
         align-self: center;
+        margin-left: 4px;
         margin-right: -8px;
         color: rgba(0, 0, 0, 0.54);
       }
