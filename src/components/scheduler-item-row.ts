@@ -1,6 +1,7 @@
 import { CSSResultGroup, LitElement, css, html } from 'lit';
 import { customElement, property } from 'lit/decorators';
-import { CardConfig, Schedule } from '../types';
+import { CardConfig, Schedule, TRepeatType } from '../types';
+import { localize } from '../localize/localize';
 import { computeActionIcon } from '../data/format/compute_action_icon';
 import { HomeAssistant } from '../lib/types';
 import { computeScheduleDisplay } from '../data/format/compute_schedule_display';
@@ -46,6 +47,17 @@ export class SchedulerItemRow extends LitElement {
           ${this.renderDisplayItem(this.config.display_options?.primary_info || DEFAULT_PRIMARY_INFO_DISPLAY)}
           <div class="secondary">
             ${this.renderDisplayItem(this.config.display_options?.secondary_info || DEFAULT_SECONDARY_INFO_DISPLAY)}
+            ${
+              // fork: extra line when the schedule stops / deletes itself after completion
+              this.schedule.repeat_type == TRepeatType.Pause || this.schedule.repeat_type == TRepeatType.Single
+                ? html`<span class="after-completion">
+                    <ha-icon
+                      icon="${this.schedule.repeat_type == TRepeatType.Pause ? 'mdi:stop' : 'mdi:trash-can-outline'}"
+                    ></ha-icon>
+                    ${localize(`ui.panel.editor.after_completion.${this.schedule.repeat_type}`, this.hass)}
+                  </span>`
+                : ''
+            }
           </div>
         </div>
         <div class="state">
@@ -114,6 +126,14 @@ export class SchedulerItemRow extends LitElement {
         display: flex;
         align-items: center;
         flex-direction: row;
+      }
+      span.after-completion {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+      }
+      span.after-completion ha-icon {
+        --mdc-icon-size: 16px;
       }
       .info {
         margin-left: 16px;

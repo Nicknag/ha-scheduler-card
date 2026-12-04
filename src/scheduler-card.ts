@@ -282,10 +282,14 @@ export class SchedulerCard extends LitElement {
         let cardSize = this._config!.title || this._config!.show_header_toggle ? 3 : 1;
         if (this._config.show_add_button) cardSize += 1;
         const rowSize = (([this._config.display_options?.secondary_info || []].flat().length || 2) + 1) / 2;
-        if (this.schedules)
-          cardSize += this.showDiscovered
-            ? Object.keys(this.schedules).length * rowSize
-            : Object.values(this.schedules).filter((e) => isIncludedSchedule(e, this._config)).length * rowSize;
+        if (this.schedules) {
+          const shown = this.showDiscovered
+            ? Object.values(this.schedules)
+            : Object.values(this.schedules).filter((e) => isIncludedSchedule(e, this._config));
+          cardSize += shown.length * rowSize;
+          // fork: extra line for schedules that stop / delete themselves after completion
+          cardSize += shown.filter((e) => ['pause', 'single'].includes(e.repeat_type)).length * 0.5;
+        }
         clearInterval(wait);
         res(Math.round(cardSize));
       }, 50);
