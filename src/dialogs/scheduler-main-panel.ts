@@ -37,6 +37,7 @@ import { computeEntityDisplay } from '../data/format/compute_entity_display';
 import { DEFAULT_TIME_STEP } from '../const';
 import { HassEntity } from 'home-assistant-js-websocket';
 import { buildEventSlots, eventIndices } from '../data/schedule/convert_events';
+import { eventTime } from '../data/time/event_time';
 import { computeTimeDisplay } from '../data/format/compute_time_display';
 import { addTimeOffset } from '../data/time/add_time_offset';
 import { parseTimeString } from '../data/time/parse_time_string';
@@ -165,7 +166,11 @@ export class SchedulerMainPanel extends LitElement {
               this._updateSelectedSlot(slotIdx);
             }}
             >
-              <span class="event-time">${computeTimeDisplay(slot.start, undefined, this.hass)}</span>
+              <span class="event-time"
+                >${computeTimeDisplay(slot.start, undefined, this.hass)}${slot.day_offset
+                  ? ` (${localize('ui.panel.editor.next_day', this.hass)})`
+                  : ''}</span
+              >
               <ha-icon icon="${action ? computeActionIcon(action, this.config.customize) : 'mdi:help-circle-outline'}"></ha-icon>
               <span class="event-action ${action ? '' : 'missing'}">${label}</span>
               <ha-icon-button
@@ -193,9 +198,7 @@ export class SchedulerMainPanel extends LitElement {
 
   /** fork: replace the events of the selected entry and select the event at position `selectPos` (sorted order) */
   _setEvents(events: Timeslot[], selected: Timeslot | null) {
-    const sorted = [...events].sort(
-      (a, b) => computeTimestamp(a.start, this.hass) - computeTimestamp(b.start, this.hass)
-    );
+    const sorted = [...events].sort((a, b) => eventTime(a, this.hass) - eventTime(b, this.hass));
     const pos = selected ? sorted.indexOf(selected) : -1;
     const slots = buildEventSlots(sorted, this.hass);
     this._updateEntry({ slots: slots });
@@ -215,15 +218,25 @@ export class SchedulerMainPanel extends LitElement {
       this.selectedSlot !== null && slots[this.selectedSlot] && slots[this.selectedSlot].stop === undefined
         ? slots[this.selectedSlot]
         : events[events.length - 1];
-    // new event one hour after the selected one (or 12:00 if that does not fit in the day)
+    // new event one hour after the selected one; past midnight it goes to the next day
+    // (or 12:00 if that does not fit either)
     let start = '12:00:00';
+    let dayOffset = 0;
     if (ref) {
       const ts = computeTimestamp(ref.start, this.hass) + 3600;
-      if (ts < 24 * 3600) start = timeToString(addTimeOffset(parseTimeString(ref.start), { hours: 1 }));
+      const next = timeToString(addTimeOffset(parseTimeString(ref.start), { hours: 1 }));
+      if (ts < 24 * 3600) {
+        start = next;
+        dayOffset = ref.day_offset || 0;
+      } else if (!ref.day_offset) {
+        start = next;
+        dayOffset = 1;
+      }
     }
     const newEvent: Timeslot = {
       start: start,
       stop: undefined,
+      ...(dayOffset ? { day_offset: dayOffset } : {}),
       actions: [],
       conditions: slots[0].conditions,
     };
@@ -241,6 +254,15 @@ export class SchedulerMainPanel extends LitElement {
         ? slots[this.selectedSlot]
         : remaining[0];
     this._setEvents(remaining, selected);
+  }
+
+  /** fork: move the selected event to the next day / back to the start day */
+  _toggleDayOffset() {
+    const slots = this.schedule.entries[this.selectedEntry!].slots;
+    const current = slots[this.selectedSlot!];
+    const { day_offset: offset, ...rest } = current;
+    const updated: Timeslot = offset ? rest : { ...rest, day_offset: 1 };
+    this._setEvents(this._currentEvents().map((e) => (e === current ? updated : e)), updated);
   }
 
   _eventTimeChanged(ev: CustomEvent) {
@@ -315,6 +337,15 @@ export class SchedulerMainPanel extends LitElement {
               .stepSize=${this.config.time_step || DEFAULT_TIME_STEP}
             >
             </scheduler-time-picker>
+            <ha-button
+              class="next-day"
+              appearance="${slot.day_offset ? 'accent' : 'plain'}"
+              variant="${slot.day_offset ? 'brand' : 'neutral'}"
+              @click=${this._toggleDayOffset}
+            >
+              <ha-icon slot="start" icon="mdi:calendar-arrow-right"></ha-icon>
+              ${localize('ui.panel.editor.next_day', this.hass)}
+            </ha-button>
           </div>
         </div>
         ${localize('ui.panel.editor.action', this.hass)}: ${this._renderActionConfig()}
@@ -743,6 +774,10 @@ export class SchedulerMainPanel extends LitElement {
         div.actions {
           align-self: flex-end;
         }
+      }
+      ha-button.next-day {
+        align-self: flex-start;
+        margin-top: 4px;
       }
       div.event-list {
         display: flex;

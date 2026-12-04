@@ -21,7 +21,7 @@ export type SeasonalIssue = {
   days: Date[]; // days on which the slots are skipped (noon UTC of that calendar day)
 };
 
-type Timeslot = { start: string; stop?: string };
+type Timeslot = { start: string; stop?: string; day_offset?: number };
 
 const OFFSET_PATTERN = /^(sunrise|sunset)([+-])(\d{2}):(\d{2})(?::\d{2})?$/;
 
@@ -55,6 +55,8 @@ export const seasonalIssues = (timeslots: Timeslot[], hass: HomeAssistant): Seas
   const events = timeslots.map((s, i) => (s.stop ? -1 : i)).filter((i) => i >= 0);
   events.forEach((a, k) =>
     events.slice(k + 1).forEach((b) => {
+      // events on different days never swap (next-day events are always later)
+      if ((timeslots[a].day_offset || 0) != (timeslots[b].day_offset || 0)) return;
       if (hasSun(timeslots[a].start) || hasSun(timeslots[b].start))
         items.push({ slots: [a, b], first: timeslots[a].start, second: timeslots[b].start, kind: 'events' });
     })

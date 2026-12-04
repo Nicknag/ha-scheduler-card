@@ -2,6 +2,7 @@ import { HomeAssistant } from '../../lib/types';
 import { Schedule, ScheduleEntry, Timeslot } from '../../types';
 import { computeTimestamp } from '../time/compute_timestamp';
 import { parseTimeBar } from '../time/parse_time_bar';
+import { eventTime, hasDayOffset, sortEvents } from '../time/event_time';
 
 /*
  * fork: helpers for the event list editor.
@@ -20,9 +21,11 @@ export const eventIndices = (slots: Timeslot[]): number[] =>
 
 /** sort the events, add filler slots, and return the slots for an entry */
 export const buildEventSlots = (events: Timeslot[], hass: HomeAssistant): Timeslot[] => {
+  // events on the next day: just the sorted events, without filler slots
+  if (hasDayOffset(events)) return sortEvents(events, hass);
   const sorted = events
     .map((e) => ({ ...e, stop: undefined }))
-    .sort((a, b) => computeTimestamp(a.start, hass) - computeTimestamp(b.start, hass));
+    .sort((a, b) => eventTime(a, hass) - eventTime(b, hass));
   const schedule = parseTimeBar({ entries: [{ weekdays: [], slots: sorted }] } as unknown as Schedule, hass);
   return schedule.entries[0].slots;
 };
@@ -38,8 +41,24 @@ export const convertToEvents = (schedule: Schedule, hass: HomeAssistant): Schedu
   }),
 });
 
+/** remove the day offsets (single and scheme mode have no next-day events); the events move to the same day */
+export const stripDayOffsets = (schedule: Schedule, hass: HomeAssistant): Schedule => {
+  if (!schedule.entries.some((entry) => hasDayOffset(entry.slots))) return schedule;
+  return parseTimeBar(
+    {
+      ...schedule,
+      entries: schedule.entries.map((entry) => ({
+        ...entry,
+        slots: entry.slots.map(({ day_offset: _offset, ...slot }) => slot),
+      })),
+    },
+    hass
+  );
+};
+
 /** convert events to a time scheme: each event becomes a slot lasting until the next event (last one until midnight) */
 export const convertEventsToScheme = (schedule: Schedule, hass: HomeAssistant): Schedule => {
+  schedule = stripDayOffsets(schedule, hass);
   schedule = {
     ...schedule,
     entries: schedule.entries.map((entry): ScheduleEntry => {

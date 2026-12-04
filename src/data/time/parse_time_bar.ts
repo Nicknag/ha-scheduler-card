@@ -4,9 +4,13 @@ import { addTimeOffset } from './add_time_offset';
 import { computeTimestamp } from './compute_timestamp';
 import { parseTimeString } from './parse_time_string';
 import { timeToString } from './time_to_string';
+import { hasDayOffset, sortEvents } from './event_time';
 
 export const parseTimeBar = (schedule: Schedule, hass: HomeAssistant): Schedule => {
   const processSlots = (slots: Timeslot[]): Timeslot[] => {
+    // fork: with events on the next day the entry is a sorted event list, not a 24h time bar
+    if (hasDayOffset(slots)) return sortEvents(slots, hass);
+
     //correct timeslots which are outside of 00:00:00 - 23:59:00 window
     slots = slots.map((e): Timeslot => ({
       ...e,

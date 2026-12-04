@@ -158,12 +158,14 @@
           "overlapping_time": "Schedule has overlapping timeslots",
           "missing_target_entity": "One or more actions are missing a target entity",
           "missing_service_parameter": "One or more actions are missing a required setting",
-          "missing_action": "Schedule has no actions"
+          "missing_action": "Schedule has no actions",
+          "sequence_too_long": "Events on the next day must be less than 24 hours after the first event"
         },
         "toggle_events_mode": "To multi mode",
         "add_event": "Add event",
         "select_event": "Select an event",
-        "no_action": "No action yet"
+        "no_action": "No action yet",
+        "next_day": "Next day"
       },
       "options": {
         "conditions": {

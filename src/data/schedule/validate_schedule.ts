@@ -6,26 +6,32 @@ import { actionConfig } from '../actions/action_config';
 import { isSupportedSelector } from '../selectors/is_supported_selector';
 import { selectorConfig } from '../selectors/selector_config';
 import { computeTimestamp } from '../time/compute_timestamp';
+import { eventTime, hasDayOffset } from '../time/event_time';
 
 export enum ValidationError {
   OverlappingTime = 'overlapping_time',
   MissingTargetEntity = 'missing_target_entity',
   MissingServiceParameter = 'missing_service_parameter',
   MissingAction = 'missing_action',
+  SequenceTooLong = 'sequence_too_long', // fork: next-day events must be less than 24 h after the first event
 }
 
 const validateTimebar = (slots: Timeslot[], hass: HomeAssistant) => {
   const res = slots.every((e, i) => {
-    const startTime = computeTimestamp(e.start, hass);
+    const startTime = eventTime(e, hass);
     const stopTime = e.stop === undefined ? startTime : computeTimestamp(e.stop!, hass) || 24 * 3600;
     if (startTime > stopTime) return false;
     return slots.every((s, j) => {
       if (j <= i) return true;
-      const start = computeTimestamp(s.start, hass);
+      const start = eventTime(s, hass);
       return start >= stopTime;
     });
   });
   if (!res) return ValidationError.OverlappingTime;
+  if (hasDayOffset(slots)) {
+    const times = slots.filter((s) => s.actions.length).map((s) => eventTime(s, hass));
+    if (Math.max(...times) - Math.min(...times) >= 24 * 3600) return ValidationError.SequenceTooLong;
+  }
   return null;
 };
 

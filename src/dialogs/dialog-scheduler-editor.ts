@@ -22,7 +22,8 @@ import { slugify } from '../lib/slugify';
 import { formatDayRanges, seasonalIssues } from '../data/schedule/seasonal_check';
 import { exportSchedule } from '../data/store/save_schedule';
 import { computeTimeDisplay } from '../data/format/compute_time_display';
-import { convertEventsToScheme, convertToEvents, eventIndices } from '../data/schedule/convert_events';
+import { convertEventsToScheme, convertToEvents, eventIndices, stripDayOffsets } from '../data/schedule/convert_events';
+import { hasDayOffset } from '../data/time/event_time';
 
 import './scheduler-main-panel';
 import './scheduler-options-panel';
@@ -76,7 +77,9 @@ export class DialogSchedulerEditor extends LitElement {
 
     // fork: more than one action and all of them without a stop time -> event list
     const actionSlots = this.schedule.entries[this.selectedEntry!].slots.filter((e) => e.actions.length);
-    const isEventsType = actionSlots.length > 1 && actionSlots.every((e) => !isDefined(e.stop));
+    const isEventsType =
+      (actionSlots.length > 1 && actionSlots.every((e) => !isDefined(e.stop))) ||
+      hasDayOffset(this.schedule.entries[this.selectedEntry!].slots);
 
     const isTimeSchemeType =
       this.schedule.entries[this.selectedEntry!].slots.filter((e) => e.actions.length && isDefined(e.stop)).length >
@@ -402,6 +405,10 @@ export class DialogSchedulerEditor extends LitElement {
       this.schedule = convertToEvents(this.schedule, this.hass);
       this.viewMode = viewMode;
       return;
+    }
+    if (this._viewMode == EditorMode.Events && viewMode == EditorMode.Single) {
+      // fork: single mode has no next-day events
+      this.schedule = stripDayOffsets(this.schedule, this.hass);
     }
     if (viewMode == EditorMode.Scheme && this._viewMode == EditorMode.Events) {
       // each event becomes a slot lasting until the next event

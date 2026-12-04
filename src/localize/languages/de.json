@@ -158,12 +158,14 @@
           "overlapping_time": "Der Zeitplan weist Überschneidungen auf.",
           "missing_target_entity": "Bei einer oder mehreren Aktionen fehlt eine Zielentität.",
           "missing_service_parameter": "Bei einer oder mehreren Aktionen fehlt eine erforderliche Einstellung.",
-          "missing_action": "Zeitplan enthält keine Aktionen"
+          "missing_action": "Zeitplan enthält keine Aktionen",
+          "sequence_too_long": "Ereignisse am Folgetag müssen weniger als 24 Stunden nach dem ersten Ereignis liegen"
         },
         "toggle_events_mode": "Zum Mehrfachmodus",
         "add_event": "Ereignis hinzufügen",
         "select_event": "Wähle ein Ereignis aus",
-        "no_action": "Noch keine Aktion"
+        "no_action": "Noch keine Aktion",
+        "next_day": "Folgetag"
       },
       "options": {
         "conditions": {
