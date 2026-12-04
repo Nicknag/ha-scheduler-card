@@ -5,7 +5,6 @@ import { CardConfig, ScheduleEntry, Time, TimeMode } from '../types';
 import { mdiUnfoldMoreVertical } from '@mdi/js';
 import { roundTime } from '../data/time/round_time';
 import { timeToString } from '../data/time/time_to_string';
-import { computeActionIcon } from '../data/format/compute_action_icon';
 import { formatActionDisplay } from '../data/format/format_action_display';
 import { parseTimeString } from '../data/time/parse_time_string';
 import { computeTimestamp } from '../data/time/compute_timestamp';
@@ -128,13 +127,14 @@ export class SchedulerTimeslotEditor extends LitElement {
             slot.stop || 1 == 1 ? '' : html` <div class="marker" @click=${this._toggleSelectTimeslot} idx="${i}"></div>`
           }
           ${
-            slot.actions.length
-              ? actionText && (slotWidth > textWidth / 3 || slotWidth > 50) && slotWidth > 30
-                ? html`<span style="margin-left: ${leftMargin}px; margin-right: ${rightMargin}px">${actionText}</span>`
-                : slotWidth > 16
-                  ? html`<ha-icon icon="${computeActionIcon(slot.actions[0], this.config.customize)}"></ha-icon>`
-                  : ''
-              : ''
+            /* fork: number badge (matches the list below the bar) instead of the action icon */
+            actionText && (slotWidth > textWidth / 3 + 28 || slotWidth > 80) && slotWidth > 58
+              ? html`<span class="label" style="margin-left: ${leftMargin}px; margin-right: ${rightMargin}px"
+                  ><span class="badge">${i + 1}</span><span class="text">${actionText}</span></span
+                >`
+              : slotWidths[i] > 24
+                ? html`<span class="badge">${i + 1}</span>`
+                : ''
           }
         </div>
         ${
@@ -196,8 +196,7 @@ export class SchedulerTimeslotEditor extends LitElement {
   }
 
   _toggleSelectTimeslot(ev: Event) {
-    let slot = ev.target as HTMLElement;
-    if (slot.tagName.toLowerCase() != 'div') slot = slot.parentElement as HTMLElement;
+    const slot = ev.currentTarget as HTMLElement;
     const num = Number(slot.getAttribute('idx'));
     this.selectedSlot = this.selectedSlot !== num ? num : null;
     const myEvent = new CustomEvent('update', { detail: { selectedSlot: this.selectedSlot } });
@@ -367,6 +366,32 @@ export class SchedulerTimeslotEditor extends LitElement {
       }
       .slot.empty.selected:hover {
         border: 3px solid rgba(var(--rgb-secondary-text-color), 1);
+      }
+      .slot .label {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        min-width: 0;
+      }
+      .slot .text {
+        min-width: 0;
+      }
+      .slot .badge {
+        flex: 0 0 auto;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: var(--card-background-color, #fff);
+        color: var(--primary-color);
+        font-size: 12px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        pointer-events: none;
+      }
+      .slot.empty .badge {
+        color: var(--secondary-text-color);
       }
       .slot .marker {
         width: 24px;
