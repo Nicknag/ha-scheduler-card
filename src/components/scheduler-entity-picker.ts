@@ -284,6 +284,7 @@ export class SchedulerEntityPicker extends LitElement {
     }
     scheduler-chip-set {
       display: flex;
+      min-width: 0;
     }
     div.column-right {
       display: flex;

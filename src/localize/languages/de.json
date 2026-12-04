@@ -130,6 +130,10 @@
         "events": "{time1} und {time2}: Die Reihenfolge ist vertauscht",
         "save": "Trotzdem speichern",
         "back": "Zurück"
+      },
+      "confirm_delete_row": {
+        "title": "Eintrag löschen?",
+        "description": "Möchtest du diesen Eintrag löschen?"
       }
     },
     "panel": {
@@ -179,7 +183,8 @@
         },
         "period": "Zeitraum",
         "event_n": "Ereignis {n}",
-        "timeslot_n": "Zeitfenster {n}"
+        "timeslot_n": "Zeitfenster {n}",
+        "more_entities": "+{n} weitere"
       },
       "options": {
         "conditions": {

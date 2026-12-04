@@ -130,11 +130,14 @@ export class SchedulerChip extends LitElement {
     return css`
       :host {
         margin: 4px;
+        max-width: calc(100% - 8px);
       }
       .chip {
         display: inline-flex;
         position: relative;
-        height: var(--chip-height, 32px);
+        min-height: var(--chip-height, 32px);
+        max-width: 100%;
+        box-sizing: border-box;
         background: none;
         user-select: none;
         z-index: 0;
@@ -150,7 +153,7 @@ export class SchedulerChip extends LitElement {
         left: 0;
         content: '';
         border: 1px solid var(--chip-color, rgb(168, 225, 251));
-        border-radius: var(--chip-border-radius, 32px);
+        border-radius: var(--chip-border-radius, 16px);
         background: rgba(0, 0, 0, 0);
         opacity: var(--background-opacity, 1);
         z-index: -2;
@@ -167,6 +170,8 @@ export class SchedulerChip extends LitElement {
         align-items: center;
         justify-content: center;
         --mdc-icon-size: 20px;
+        flex: 0 0 auto;
+        align-self: center;
         margin-right: -8px;
         color: rgba(0, 0, 0, 0.54);
       }
@@ -188,7 +193,10 @@ export class SchedulerChip extends LitElement {
         font-weight: 400;
         display: flex;
         align-items: center;
-        padding: 0px 12px;
+        padding: 4px 12px;
+        min-width: 0;
+        overflow-wrap: anywhere;
+        line-height: 1.25;
         opacity: 0.9;
       }
       .trailing-icon {

@@ -29,6 +29,7 @@ import { formatFieldDisplay } from '../data/format/format_field_display';
 import { formatActionDisplay } from '../data/format/format_action_display';
 import { computeActionIcon } from '../data/format/compute_action_icon';
 import { fireEvent } from '../lib/fire_event';
+import { GenericDialogParams } from './generic-dialog';
 import { useAmPm } from '../lib/use_am_pm';
 import { capitalizeFirstLetter } from '../lib/capitalize_first_letter';
 import { hassLocalize } from '../localize/hassLocalize';
@@ -155,65 +156,48 @@ export class SchedulerMainPanel extends LitElement {
     return html`
       <div class="event-list scheme-list">
         ${slots.map((slot, i) => {
-          const action = slot.actions.length ? slot.actions[0] : undefined;
-          let label = localize('ui.panel.editor.no_action_slot', this.hass);
-          if (action) {
-            const entityIds = [action.target?.entity_id || []].flat();
-            label = capitalizeFirstLetter(
-              (entityIds.length
-                ? entityIds.map((e) => computeEntityDisplay(e, this.hass, this.config.customize)).join(', ') + ': '
-                : '') + formatActionDisplay(action, this.hass, this.config.customize, false, true)
-            );
-          }
           const endsNextDay = slot.stop_day_offset && !String(slot.stop).startsWith('00:00');
-          return html`
-            <div
-              class="event-row ${i === this.selectedSlot ? 'selected' : ''}"
-              @click=${() => {
+          const setDayStart = localize('ui.panel.editor.set_day_start', this.hass);
+          return this._renderListRow({
+            n: i + 1,
+            time: `${computeTimeDisplay(slot.start, slot.stop, this.hass)}${endsNextDay ? ` (${nextDay})` : ''}`,
+            slot,
+            noActionLabel: localize('ui.panel.editor.no_action_slot', this.hass),
+            noActionIcon: 'mdi:minus',
+            selected: i === this.selectedSlot,
+            select: () => {
               this.selectedEntry = entryIdx;
               this._updateSelectedSlot(i);
-            }}
-            >
-              <span class="badge">${i + 1}</span>
-              <span class="event-time"
-                >${computeTimeDisplay(slot.start, slot.stop, this.hass)}${endsNextDay ? ` (${nextDay})` : ''}</span
-              >
-              <ha-icon icon="${action ? computeActionIcon(action, this.config.customize) : 'mdi:minus'}"></ha-icon>
-              <span class="event-action ${action ? '' : 'missing'}">${label}</span>
-              <div class="row-buttons">
-                <ha-icon-button
-                  class="${i == 0 ? 'day-start' : ''}"
-                  .path=${mdiArrowCollapseUp}
-                  .label=${localize('ui.panel.editor.set_day_start', this.hass)}
-                  title=${localize('ui.panel.editor.set_day_start', this.hass)}
-                  @click=${(ev: Event) => {
-                    ev.stopPropagation();
-                    if (i == 0) return;
-                    this.selectedEntry = entryIdx;
-                    this._updateEntry({ slots: setOrigin(slots, i, this.hass) });
-                    this._updateSelectedSlot(0);
-                  }}
-                ></ha-icon-button>
-                <ha-icon-button
-                  .path=${mdiTrashCanOutline}
-                  ?disabled=${slots.length <= 2}
-                  @click=${(ev: Event) => {
-                    ev.stopPropagation();
-                    this.selectedEntry = entryIdx;
-                    this._updateEntry({ slots: removeSlot(slots, i, this.hass) });
-                    const count = this.schedule.entries[entryIdx].slots.length;
-                    this._updateSelectedSlot(Math.min(Math.max(i - 1, 0), count - 1));
-                  }}
-                ></ha-icon-button>
-              </div>
-            </div>
-          `;
+            },
+            canDelete: slots.length > 2,
+            remove: () => {
+              this.selectedEntry = entryIdx;
+              this._updateEntry({ slots: removeSlot(this.schedule.entries[entryIdx].slots, i, this.hass) });
+              const count = this.schedule.entries[entryIdx].slots.length;
+              this._updateSelectedSlot(Math.min(Math.max(i - 1, 0), count - 1));
+            },
+            headButton: html`
+              <ha-icon-button
+                class="day-start ${i == 0 ? 'first' : ''}"
+                .path=${mdiArrowCollapseUp}
+                .label=${setDayStart}
+                title=${setDayStart}
+                @click=${(ev: Event) => {
+                  ev.stopPropagation();
+                  if (i == 0) return;
+                  this.selectedEntry = entryIdx;
+                  this._updateEntry({ slots: setOrigin(slots, i, this.hass) });
+                  this._updateSelectedSlot(0);
+                }}
+              ></ha-icon-button>
+            `,
+          });
         })}
       </div>
     `;
   }
 
-  /** fork: event list (one row per event: time + action) */
+  /** fork: standard mode list, one row per event */
   renderEvents(entryIdx: number) {
     const slots = this.schedule.entries[entryIdx].slots;
     const idxs = eventIndices(slots);
@@ -221,46 +205,165 @@ export class SchedulerMainPanel extends LitElement {
       <div class="event-list">
         ${idxs.map((slotIdx, k) => {
           const slot = slots[slotIdx];
-          const action = slot.actions.length ? slot.actions[0] : undefined;
-          let label = localize('ui.panel.editor.no_action', this.hass);
-          if (action) {
-            const entityIds = [action.target?.entity_id || []].flat();
-            label = capitalizeFirstLetter(
-              (entityIds.length
-                ? entityIds.map((e) => computeEntityDisplay(e, this.hass, this.config.customize)).join(', ') + ': '
-                : '') + formatActionDisplay(action, this.hass, this.config.customize, false, true)
-            );
-          }
-          return html`
-            <div
-              class="event-row ${slotIdx === this.selectedSlot ? 'selected' : ''}"
-              @click=${() => {
+          return this._renderListRow({
+            n: k + 1,
+            time: `${computeTimeDisplay(slot.start, undefined, this.hass)}${
+              slot.day_offset ? ` (${localize('ui.panel.editor.next_day', this.hass)})` : ''
+            }`,
+            slot,
+            noActionLabel: localize('ui.panel.editor.no_action', this.hass),
+            noActionIcon: 'mdi:help-circle-outline',
+            selected: slotIdx === this.selectedSlot,
+            select: () => {
               this.selectedEntry = entryIdx;
               this._updateSelectedSlot(slotIdx);
-            }}
-            >
-              <span class="badge">${k + 1}</span>
-              <span class="event-time"
-                >${computeTimeDisplay(slot.start, undefined, this.hass)}${slot.day_offset
-                  ? ` (${localize('ui.panel.editor.next_day', this.hass)})`
-                  : ''}</span
-              >
-              <ha-icon icon="${action ? computeActionIcon(action, this.config.customize) : 'mdi:help-circle-outline'}"></ha-icon>
-              <span class="event-action ${action ? '' : 'missing'}">${label}</span>
-              <ha-icon-button
-                .path=${mdiTrashCanOutline}
-                ?disabled=${idxs.length <= 1}
-                @click=${(ev: Event) => {
-              ev.stopPropagation();
+            },
+            canDelete: idxs.length > 1,
+            remove: () => {
               this.selectedEntry = entryIdx;
               this._removeEvent(slotIdx);
-            }}
-              ></ha-icon-button>
-            </div>
-          `;
+            },
+          });
         })}
       </div>
     `;
+  }
+
+  /**
+   * fork: one row of the event / time slot list: number, time (with an optional button top right), and the action
+   * as text with its icon in front; only the first entity is named, the rest as "+n more".
+   * Small screens: no delete button, swipe the row sideways to delete (with confirmation).
+   */
+  private _renderListRow(o: {
+    n: number;
+    time: string;
+    slot: Timeslot;
+    noActionLabel: string;
+    noActionIcon: string;
+    selected: boolean;
+    select: () => void;
+    canDelete: boolean;
+    remove: () => void;
+    headButton?: unknown;
+  }) {
+    const action = o.slot.actions.length ? o.slot.actions[0] : undefined;
+    let label = o.noActionLabel;
+    if (action) {
+      const entityIds = [action.target?.entity_id || []].flat();
+      let entities = '';
+      if (entityIds.length) {
+        entities = computeEntityDisplay(entityIds[0], this.hass, this.config.customize);
+        if (entityIds.length > 1)
+          entities += ` ${localize('ui.panel.editor.more_entities', this.hass, '{n}', String(entityIds.length - 1))}`;
+        entities += ': ';
+      }
+      label = capitalizeFirstLetter(entities + formatActionDisplay(action, this.hass, this.config.customize, false, true));
+    }
+    return html`
+      <div class="swipe-wrap">
+        <div class="swipe-bg"><ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon><ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon></div>
+        <div
+          class="event-row ${o.selected ? 'selected' : ''}"
+          @click=${(ev: Event) => {
+            if ((ev.currentTarget as any)._swiped) return;
+            o.select();
+          }}
+          @touchstart=${(ev: TouchEvent) => this._swipeStart(ev)}
+          @touchmove=${(ev: TouchEvent) => this._swipeMove(ev)}
+          @touchend=${(ev: TouchEvent) => this._swipeEnd(ev, o.canDelete, o.remove)}
+          @touchcancel=${(ev: TouchEvent) => this._swipeReset(ev.currentTarget as HTMLElement)}
+        >
+          <span class="badge">${o.n}</span>
+          <div class="event-body">
+            <div class="event-head">
+              <span class="event-time">${o.time}</span>
+              ${o.headButton || ''}
+            </div>
+            <div class="event-action ${action ? '' : 'missing'}">
+              <ha-icon icon="${action ? computeActionIcon(action, this.config.customize) : o.noActionIcon}"></ha-icon>${label}
+            </div>
+          </div>
+          <ha-icon-button
+            class="row-delete"
+            .path=${mdiTrashCanOutline}
+            .label=${hassLocalize('ui.common.delete', this.hass)}
+            ?disabled=${!o.canDelete}
+            @click=${(ev: Event) => {
+              ev.stopPropagation();
+              o.remove();
+            }}
+          ></ha-icon-button>
+        </div>
+      </div>
+    `;
+  }
+
+  private _swipeStart(ev: TouchEvent) {
+    const row = ev.currentTarget as any;
+    const t = ev.touches[0];
+    row._swipe = { x: t.clientX, y: t.clientY, dx: 0, active: false, dead: false };
+    row._swiped = false;
+  }
+
+  private _swipeMove(ev: TouchEvent) {
+    const row = ev.currentTarget as any;
+    const s = row._swipe;
+    if (!s || s.dead) return;
+    const t = ev.touches[0];
+    const dx = t.clientX - s.x;
+    const dy = t.clientY - s.y;
+    if (!s.active) {
+      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) {
+        s.dead = true; // vertical scroll
+        return;
+      }
+      if (Math.abs(dx) < 12) return;
+      s.active = true;
+      row.parentElement.classList.add('swiping');
+      row.style.transition = 'none';
+    }
+    s.dx = dx;
+    row.style.transform = `translateX(${dx}px)`;
+    if (ev.cancelable) ev.preventDefault();
+  }
+
+  private async _swipeEnd(ev: TouchEvent, canDelete: boolean, remove: () => void) {
+    const row = ev.currentTarget as HTMLElement & { _swipe?: any; _swiped?: boolean };
+    const s = row._swipe;
+    if (!s || !s.active) return;
+    row._swiped = true;
+    setTimeout(() => (row._swiped = false), 400);
+    const width = row.offsetWidth || 300;
+    if (!canDelete || Math.abs(s.dx) < width * 0.35) {
+      this._swipeReset(row);
+      return;
+    }
+    row.style.transition = 'transform 0.15s ease-out';
+    row.style.transform = `translateX(${s.dx > 0 ? width : -width}px)`;
+    const ok = await new Promise<boolean>((resolve) => {
+      const params: GenericDialogParams = {
+        title: localize('ui.dialog.confirm_delete_row.title', this.hass),
+        description: localize('ui.dialog.confirm_delete_row.description', this.hass),
+        primaryButtonLabel: hassLocalize('ui.common.delete', this.hass),
+        secondaryButtonLabel: hassLocalize('ui.common.cancel', this.hass),
+        confirm: () => resolve(true),
+        cancel: () => resolve(false),
+      };
+      fireEvent(this, 'show-dialog', {
+        dialogTag: 'scheduler-generic-dialog',
+        dialogImport: () => import('./generic-dialog'),
+        dialogParams: params,
+      });
+    });
+    this._swipeReset(row);
+    if (ok) remove();
+  }
+
+  private _swipeReset(row: HTMLElement) {
+    row.style.transition = 'transform 0.15s ease-out';
+    row.style.transform = '';
+    (row as any)._swipe = undefined;
+    setTimeout(() => row.parentElement?.classList.remove('swiping'), 150);
   }
 
   /** fork: previous / next / add / delete for the standard mode, like the scheme mode buttons */
@@ -954,20 +1057,44 @@ export class SchedulerMainPanel extends LitElement {
         flex-direction: column;
         margin: 8px 0px;
       }
+      div.swipe-wrap {
+        position: relative;
+        border-radius: 8px;
+        overflow: hidden;
+      }
+      div.swipe-bg {
+        display: none;
+        position: absolute;
+        inset: 0;
+        background: var(--error-color, #db4437);
+        color: #fff;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 20px;
+      }
+      div.swipe-wrap.swiping div.swipe-bg {
+        display: flex;
+      }
+      div.swipe-wrap.swiping div.event-row {
+        background-color: var(--card-background-color, var(--ha-card-background, #fff));
+      }
       div.event-row {
+        position: relative;
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 0px 4px 0px 12px;
+        padding: 6px 4px 6px 12px;
         border-radius: 8px;
         cursor: pointer;
         min-height: 48px;
+        box-sizing: border-box;
+        touch-action: pan-y;
       }
       div.event-row:hover {
-        background: rgba(var(--rgb-primary-color), 0.08);
+        background-image: linear-gradient(rgba(var(--rgb-primary-color), 0.08), rgba(var(--rgb-primary-color), 0.08));
       }
       div.event-row.selected {
-        background: rgba(var(--rgb-primary-color), 0.16);
+        background-image: linear-gradient(rgba(var(--rgb-primary-color), 0.16), rgba(var(--rgb-primary-color), 0.16));
       }
       div.event-row .badge {
         flex: 0 0 auto;
@@ -994,63 +1121,59 @@ export class SchedulerMainPanel extends LitElement {
         font-weight: 500;
         color: var(--primary-color);
       }
+      div.event-row .event-body {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      div.event-row .event-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 4px;
+        min-height: 24px;
+      }
       div.event-row .event-time {
-        flex: 0 0 auto;
-        min-width: 80px;
+        flex: 1;
+        min-width: 0;
         font-weight: 500;
+        padding-top: 2px;
+      }
+      div.event-row .event-head ha-icon-button {
+        flex: 0 0 auto;
+        margin: -10px 0 -12px 0;
+        --mdc-icon-button-size: 40px;
+        --mdc-icon-size: 22px;
+      }
+      /* the first row is the start of day: no "set as start of day" button */
+      div.event-row ha-icon-button.day-start.first {
+        visibility: hidden;
       }
       div.event-row .event-action {
-        flex: 1;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
+        color: var(--secondary-text-color);
+        overflow-wrap: anywhere;
       }
-      div.event-row .row-buttons {
-        display: flex;
-        align-items: center;
+      div.event-row .event-action ha-icon {
+        --mdc-icon-size: 18px;
+        margin-inline-end: 4px;
+        vertical-align: -3px;
+        color: var(--state-icon-color, var(--secondary-text-color));
       }
-      /* the first row is the start of day: no "set as start of day" button (keeps the space for alignment) */
-      div.event-row ha-icon-button.day-start {
-        visibility: hidden;
+      div.event-row .event-action.missing {
+        font-style: italic;
       }
       div.scheme-list {
         margin-top: 12px;
       }
-      div.event-row .event-action.missing {
-        color: var(--secondary-text-color);
-        font-style: italic;
-      }
-      /* fork: small screens, time on top, icon + action below, delete button on the right */
+      /* fork: small screens: no delete button (swipe the row sideways, or use the delete button above the list) */
       @media all and (max-width: 450px) {
         div.event-row {
-          display: grid;
-          grid-template-columns: auto auto 1fr auto;
-          grid-template-areas:
-            'badge time time delete'
-            'badge icon action delete';
-          column-gap: 8px;
-          row-gap: 2px;
-          padding: 6px 4px 6px 12px;
+          gap: 10px;
+          padding-right: 0px;
         }
-        div.event-row .badge {
-          grid-area: badge;
-          align-self: center;
-        }
-        div.event-row .event-time {
-          grid-area: time;
-          min-width: 0;
-        }
-        div.event-row ha-icon {
-          grid-area: icon;
-        }
-        div.event-row .event-action {
-          grid-area: action;
-          white-space: normal;
-        }
-        div.event-row ha-icon-button,
-        div.event-row .row-buttons {
-          grid-area: delete;
-          align-self: center;
+        div.event-row ha-icon-button.row-delete {
+          display: none;
         }
       }
       div.slot-placeholder {

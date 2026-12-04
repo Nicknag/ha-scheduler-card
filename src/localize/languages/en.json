@@ -130,6 +130,10 @@
         "events": "{time1} and {time2}: the order is reversed",
         "save": "Save anyway",
         "back": "Back"
+      },
+      "confirm_delete_row": {
+        "title": "Delete entry?",
+        "description": "Do you want to delete this entry?"
       }
     },
     "panel": {
@@ -179,7 +183,8 @@
         },
         "period": "Period",
         "event_n": "Event {n}",
-        "timeslot_n": "Time slot {n}"
+        "timeslot_n": "Time slot {n}",
+        "more_entities": "+{n} more"
       },
       "options": {
         "conditions": {

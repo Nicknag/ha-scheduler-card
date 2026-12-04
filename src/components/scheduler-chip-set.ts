@@ -85,6 +85,7 @@ export class SchedulerChipSet extends LitElement {
         display: flex;
         flex-direction: row;
         flex: 1;
+        min-width: 0;
         margin: 0px -4px;
         flex-wrap: wrap;
       }
