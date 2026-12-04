@@ -81,8 +81,7 @@ export class SchedulerTimePicker extends LitElement {
 
   protected render(): TemplateResult {
     const _validateHourInput = (value: any, _nativeValidity: any) => {
-      // fork: sun offsets may carry a sign in the compact picker
-      const valid = value.match(this.mode == TimeMode.Fixed ? /^[1|2]?[0-9]$/ : /^[+-]?[1|2]?[0-9]$/) !== null;
+      const valid = value.match(/^[1|2]?[0-9]$/) !== null;
 
       return {
         valid: valid,
@@ -99,24 +98,21 @@ export class SchedulerTimePicker extends LitElement {
       };
     };
 
+    // fork: one layout for all editor modes (single, scheme, multi):
+    //   [label] [hh] : [mm] (always positive, with up/down buttons) [before/after if sun] [time / sunrise / sunset]
+    // `large` only changes the size.
+    const arrow = (icon: string, offset: { hours?: number; minutes?: number }) => html`
+      <ha-button appearance="plain" ?disabled=${this.disabled} @click=${() => this._addTimeOffset(offset)}>
+        <ha-icon icon="${icon}"></ha-icon>
+      </ha-button>
+    `;
+
     return html`
+      ${this.label ? html`<span class="label">${this.label}</span>` : nothing}
       <div class="time-input-wrap">
         <div class="input">
-          ${this.label ? html`<span class="label">${this.label}</span>` : nothing}
-          ${this.large ? nothing : this._renderTimeMode()}
           <div class="hours">
-            ${
-              this.large
-                ? html`
-                    <ha-button
-                      appearance="plain"
-                      @click=${() => this._addTimeOffset({ hours: 1 })}
-                    >
-                      <ha-icon icon="mdi:chevron-up"></ha-icon>
-                    </ha-button>
-                  `
-                : nothing
-            }
+            ${arrow('mdi:chevron-up', { hours: 1 })}
             <ha-input
               id="hour"
               inputmode="numeric"
@@ -128,39 +124,17 @@ export class SchedulerTimePicker extends LitElement {
               .required=${this.required}
               .autoValidate=${this.autoValidate}
               maxlength="2"
-              max=${this.mode == TimeMode.Fixed ? (this.useAmPm ? 12 : 23) : 23}
-              min=${this.mode != TimeMode.Fixed && !this.large ? -23 : 0}
+              max=${this.mode == TimeMode.Fixed && this.useAmPm ? 12 : 23}
+              min="0"
               .disabled=${this.disabled}
               .validityTransform=${_validateHourInput}
             >
             </ha-input>
-            ${
-              this.large
-                ? html`
-                    <ha-button
-                      appearance="plain"
-                      @click=${() => this._addTimeOffset({ hours: -1 })}
-                    >
-                      <ha-icon icon="mdi:chevron-down"></ha-icon>
-                    </ha-button>
-                  `
-                : nothing
-            }
+            ${arrow('mdi:chevron-down', { hours: -1 })}
           </div>
           <div class="time-separator">:</div>
           <div class="minutes">
-            ${
-              this.large
-                ? html`
-                    <ha-button
-                      appearance="plain"
-                      @click=${() => this._addTimeOffset({ minutes: this.stepSize })}
-                    >
-                      <ha-icon icon="mdi:chevron-up"></ha-icon>
-                    </ha-button>
-                  `
-                : nothing
-            }
+            ${arrow('mdi:chevron-up', { minutes: this.stepSize })}
             <ha-input
               id="min"
               inputmode="numeric"
@@ -178,20 +152,9 @@ export class SchedulerTimePicker extends LitElement {
               .validityTransform=${_validateMinuteInput}
             >
             </ha-input>
-            ${
-              this.large
-                ? html`
-                    <ha-button
-                      appearance="plain"
-                      @click=${() => this._addTimeOffset({ minutes: -this.stepSize })}
-                    >
-                      <ha-icon icon="mdi:chevron-down"></ha-icon>
-                    </ha-button>
-                  `
-                : nothing
-            }
+            ${arrow('mdi:chevron-down', { minutes: -this.stepSize })}
           </div>
-          ${this._renderSuffix()} ${this.large ? this._renderTimeMode() : nothing}
+          ${this._renderSuffix()} ${this._renderTimeMode()}
         </div>
       </div>
     `;
@@ -200,162 +163,96 @@ export class SchedulerTimePicker extends LitElement {
   _renderTimeMode() {
     if (!this.hass.states['sun.sun']) return nothing;
 
-    if (this.large) {
-      const _toggleTimeMode = () => {
-        this._setTime(this._convertTimeMode());
-        this._valueChanged();
-      };
+    const modeOptions = [TimeMode.Fixed, TimeMode.Sunrise, TimeMode.Sunset];
 
-      return html`
-        <div class="mode">
-          ${
-            this.hass.states['sun.sun']
-              ? html`
-                  <ha-button
-                    appearance="${this.mode == TimeMode.Fixed ? 'plain' : 'accent'}"
-                    variant="${this.mode == TimeMode.Fixed ? 'neutral' : 'brand'}"
-                    @click=${_toggleTimeMode}
-                  >
-                    <ha-icon icon="mdi:theme-light-dark"></ha-icon>
-                  </ha-button>
-                `
-              : nothing
-          }
-        </div>
-      `;
-    } else {
-      const modeOptions = [TimeMode.Fixed, TimeMode.Sunrise, TimeMode.Sunset];
+    const modeOptionLabels = {
+      [TimeMode.Fixed]: hassLocalize('ui.components.selectors.selector.types.time', this.hass),
+      [TimeMode.Sunrise]: hassLocalize('ui.panel.config.automation.editor.triggers.type.sun.sunrise', this.hass),
+      [TimeMode.Sunset]: hassLocalize('ui.panel.config.automation.editor.triggers.type.sun.sunset', this.hass),
+    };
 
-      const modeOptionLabels = {
-        [TimeMode.Fixed]: hassLocalize('ui.components.selectors.selector.types.time', this.hass),
-        [TimeMode.Sunrise]: hassLocalize('ui.panel.config.automation.editor.triggers.type.sun.sunrise', this.hass),
-        [TimeMode.Sunset]: hassLocalize('ui.panel.config.automation.editor.triggers.type.sun.sunset', this.hass),
-      };
+    const modeOptionIcons = {
+      [TimeMode.Fixed]: 'mdi:clock-outline',
+      [TimeMode.Sunrise]: 'mdi:weather-sunset-up',
+      [TimeMode.Sunset]: 'mdi:weather-sunset-down',
+    };
 
-      const modeOptionIcons = {
-        [TimeMode.Fixed]: 'mdi:clock-outline',
-        [TimeMode.Sunrise]: 'mdi:weather-sunset-up',
-        [TimeMode.Sunset]: 'mdi:weather-sunset-down',
-      };
+    const buttonIcons = {
+      [TimeMode.Fixed]: mdiClockOutline,
+      [TimeMode.Sunrise]: mdiWeatherSunsetUp,
+      [TimeMode.Sunset]: mdiWeatherSunsetDown,
+    };
 
-      const buttonIcons = {
-        [TimeMode.Fixed]: mdiClockOutline,
-        [TimeMode.Sunrise]: mdiWeatherSunsetUp,
-        [TimeMode.Sunset]: mdiWeatherSunsetDown,
-      };
+    const _handleMenuAction = (ev: CustomEvent) => {
+      const newMode: TimeMode = ev.detail.item.value;
+      if (this.mode == newMode) return;
+      this._setTime(this._convertTimeMode(newMode));
+      this._valueChanged();
+    };
 
-      const _handleMenuAction = (ev: CustomEvent) => {
-        const newMode: TimeMode = ev.detail.item.value;
-        if (this.mode == newMode) return;
-        this._setTime(this._convertTimeMode(newMode));
-        this._valueChanged();
-      };
-
-      return html`
-        <ha-dropdown
-          @wa-select=${_handleMenuAction}
-          @wa-after-hide=${(ev: Event) => {
-            ((ev.target as HTMLElement).firstElementChild as HTMLElement).blur();
-          }}
-          ?disabled=${this.disabled}
-        >
-          <ha-icon-button slot="trigger" .path=${buttonIcons[this.mode]} ?disabled=${this.disabled}> </ha-icon-button>
-          ${modeOptions.map(
-            (e) => html`
-              <ha-dropdown-item
-                ?noninteractive=${this.mode == e}
-                value="${e}"
-              >
-                <ha-icon icon="${modeOptionIcons[e]}"></ha-icon>
-                ${modeOptionLabels[e]}
-              </ha-dropdown-item>
-            `
-          )}
-        </ha-dropdown>
-      `;
-    }
+    return html`
+      <ha-dropdown
+        class="mode"
+        @wa-select=${_handleMenuAction}
+        @wa-after-hide=${(ev: Event) => {
+          ((ev.target as HTMLElement).firstElementChild as HTMLElement).blur();
+        }}
+        ?disabled=${this.disabled}
+      >
+        <ha-icon-button slot="trigger" .path=${buttonIcons[this.mode]} ?disabled=${this.disabled}> </ha-icon-button>
+        ${modeOptions.map(
+          (e) => html`
+            <ha-dropdown-item
+              ?noninteractive=${this.mode == e}
+              value="${e}"
+            >
+              <ha-icon icon="${modeOptionIcons[e]}"></ha-icon>
+              ${modeOptionLabels[e]}
+            </ha-dropdown-item>
+          `
+        )}
+      </ha-dropdown>
+    `;
   }
 
   _renderSuffix() {
-    if (this.large) {
-      const _toggleAmPmClick = () => {
-        const value = convertTo12Hour(this.hours).am_pm;
-        const hours12 = convertTo12Hour(this.hours).hours;
-        this.hours = convertTo24Hour(hours12, value == 'AM' ? AmPmFormat.PM : AmPmFormat.AM);
+    const _toggleAmPmClick = () => {
+      const value = convertTo12Hour(this.hours).am_pm;
+      const hours12 = convertTo12Hour(this.hours).hours;
+      this.hours = convertTo24Hour(hours12, value == 'AM' ? AmPmFormat.PM : AmPmFormat.AM);
+      this._valueChanged();
+    };
 
-        this._valueChanged();
-      };
+    const _toggleBeforeAfterClick = () => {
+      // fork: works for an offset of 0 too (upstream negated 0, so nothing changed)
+      this.negative = !this.negative;
+      this._valueChanged();
+    };
 
-      const _toggleBeforeAfterClick = () => {
-        // fork: works for an offset of 0 too (upstream negated 0, so nothing changed)
-        this.negative = !this.negative;
-        this._valueChanged();
-      };
+    const label = (key: string) => this.hass.localize(key).trim().toLowerCase();
 
-      const _toggleSunriseSunsetClick = () => {
-        this.mode = this.mode == TimeMode.Sunrise ? TimeMode.Sunset : TimeMode.Sunrise;
-        this._valueChanged();
-      };
-
-      return html`
-        <div class="suffix">
-          ${
-            this.useAmPm && this.mode == TimeMode.Fixed
-              ? html`
-                  <ha-button appearance="plain" @click=${_toggleAmPmClick}>
-                    <span class="large"> ${convertTo12Hour(this.hours).am_pm == AmPmFormat.AM ? 'AM' : 'PM'} </span>
-                  </ha-button>
-                `
-              : nothing
-          }
-          ${
-            this.mode != TimeMode.Fixed
-              ? html`
-                  <ha-button appearance="plain" size="large" @click=${_toggleBeforeAfterClick}>
-                    <span class="large">
-                      ${
-                        this.negative
-                          ? this.hass
-                              .localize('ui.panel.config.automation.editor.conditions.type.sun.before')
-                              .trim()
-                              .toLowerCase()
-                          : this.hass
-                              .localize('ui.panel.config.automation.editor.conditions.type.sun.after')
-                              .trim()
-                              .toLowerCase()
-                      }
-                    </span>
-                  </ha-button>
-                  <ha-button appearance="plain" @click=${_toggleSunriseSunsetClick}>
-                    <ha-icon
-                      icon="${this.mode == TimeMode.Sunrise ? 'mdi:weather-sunny' : 'mdi:weather-night'}"
-                    ></ha-icon>
-                  </ha-button>
-                `
-              : nothing
-          }
-        </div>
-      `;
-    } else {
-      if (!this.useAmPm || this.mode != TimeMode.Fixed) return nothing;
-      return html`
-        <ha-select
-          .required=${this.required}
-          .value=${convertTo12Hour(this.hours).am_pm == AmPmFormat.AM ? 'AM' : 'PM'}
-          .disabled=${this.disabled}
-          name="amPm"
-          naturalMenuWidth
-          fixedMenuPosition
-          @selected=${this._amPmChanged}
-          @closed=${(ev: Event) => {
-            ev.stopPropagation();
-          }}
-        >
-          <ha-dropdown-item value="AM">AM</ha-dropdown-item>
-          <ha-dropdown-item value="PM">PM</ha-dropdown-item>
-        </ha-select>
-      `;
-    }
+    return html`
+      <div class="suffix">
+        ${this.useAmPm && this.mode == TimeMode.Fixed
+          ? html`
+              <ha-button appearance="plain" ?disabled=${this.disabled} @click=${_toggleAmPmClick}>
+                <span class="large"> ${convertTo12Hour(this.hours).am_pm == AmPmFormat.AM ? 'AM' : 'PM'} </span>
+              </ha-button>
+            `
+          : nothing}
+        ${this.mode != TimeMode.Fixed
+          ? html`
+              <ha-button appearance="plain" ?disabled=${this.disabled} @click=${_toggleBeforeAfterClick}>
+                <span class="large">
+                  ${this.negative
+                    ? label('ui.panel.config.automation.editor.conditions.type.sun.before')
+                    : label('ui.panel.config.automation.editor.conditions.type.sun.after')}
+                </span>
+              </ha-button>
+            `
+          : nothing}
+      </div>
+    `;
   }
 
   private _convertTimeMode(newMode?: TimeMode) {
@@ -400,7 +297,7 @@ export class SchedulerTimePicker extends LitElement {
 
   private _hoursChanged(ev: InputEvent) {
     if (this.mode != TimeMode.Fixed) {
-      // fork: sun offset, the typed number is the magnitude; a sign (compact picker) sets the direction
+      // fork: sun offset, the typed number is the magnitude (the direction is set with the before/after button)
       const raw = String((ev.target as HTMLInputElement).value).trim();
       if (raw.startsWith('-')) this.negative = true;
       else if (raw.startsWith('+')) this.negative = false;
@@ -421,15 +318,6 @@ export class SchedulerTimePicker extends LitElement {
   private _minutesChanged(ev: InputEvent) {
     const value = Number((ev.target as HTMLInputElement).value);
     this.minutes = this.mode == TimeMode.Fixed ? value : Math.min(Math.abs(value) || 0, 59);
-    this._valueChanged();
-  }
-
-  private _amPmChanged(ev: CustomEvent) {
-    const value = ev.detail.value;
-    const oldValue = convertTo12Hour(this.hours).am_pm;
-    if (oldValue == value) return;
-    const hours12 = convertTo12Hour(this.hours).hours;
-    this.hours = convertTo24Hour(hours12, value == 'AM' ? AmPmFormat.AM : AmPmFormat.PM);
     this._valueChanged();
   }
 
@@ -464,12 +352,9 @@ export class SchedulerTimePicker extends LitElement {
   }
 
   private formatHours() {
-    const isNegative = this.mode != TimeMode.Fixed && this.negative;
+    // fork: always the positive number, the direction of a sun offset is shown by the before/after button
     const hours = this.useAmPm && this.mode == TimeMode.Fixed ? convertTo12Hour(this.hours).hours : this.hours;
-    if (isNegative && !this.large) return '-' + Math.abs(hours).toFixed();
-    else if (this.mode != TimeMode.Fixed && !this.large) return '+' + Math.abs(hours).toFixed();
-    else if (this.large) return Math.abs(hours);
-    else return hours.toFixed();
+    return Math.abs(hours).toFixed();
   }
 
   private formatMinutes() {
@@ -496,6 +381,7 @@ export class SchedulerTimePicker extends LitElement {
     }
     div.input {
       display: flex;
+      align-items: center;
     }
     :host([large]) div.input {
       width: 100%;
@@ -508,7 +394,16 @@ export class SchedulerTimePicker extends LitElement {
     }
     div.hours ha-icon,
     div.minutes ha-icon {
+      --mdc-icon-size: 24px;
+    }
+    :host([large]) div.hours ha-icon,
+    :host([large]) div.minutes ha-icon {
       --mdc-icon-size: 42px;
+    }
+    div.hours ha-button,
+    div.minutes ha-button {
+      --wa-form-control-padding-inline: 0px;
+      align-self: center;
     }
     .time-separator {
       background-color: var(--ha-color-form-background);
@@ -580,9 +475,13 @@ export class SchedulerTimePicker extends LitElement {
       flex-wrap: wrap;
       align-content: center;
     }
-    div.mode {
+    .mode {
       display: flex;
       align-items: center;
+    }
+    :host([large]) .mode ha-icon-button {
+      --mdc-icon-size: 32px;
+      --mdc-icon-button-size: 56px;
     }
     :host([large]) div.suffix ha-icon,
     :host([large]) div.mode ha-icon {
@@ -593,9 +492,7 @@ export class SchedulerTimePicker extends LitElement {
       width: 90px;
     }
     .label {
-      display: flex;
-      justify-content: center;
-      align-self: center;
+      flex-basis: 100%;
       white-space: nowrap;
     }
     ha-dropdown-menu {

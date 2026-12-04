@@ -337,6 +337,7 @@ export class SchedulerMainPanel extends LitElement {
                   .time=${slot.start}
                   @value-changed=${this._startTimeChanged}
                   ?useAmPm=${useAmPm(this.hass.locale)}
+                  .stepSize=${this.config.time_step || DEFAULT_TIME_STEP}
                 >
                 </scheduler-time-picker>
               </div>
@@ -348,6 +349,7 @@ export class SchedulerMainPanel extends LitElement {
                   .time=${endTime}
                   @value-changed=${this._stopTimeChanged}
                   ?useAmPm=${useAmPm(this.hass.locale)}
+                  .stepSize=${this.config.time_step || DEFAULT_TIME_STEP}
                 >
                 </scheduler-time-picker>
               </div>
@@ -711,7 +713,7 @@ export class SchedulerMainPanel extends LitElement {
       .two-column .column {
         display: flex;
         flex-direction: column;
-        flex: 0 0 215px;
+        flex: 0 1 auto;
       }
       div.editor-header {
         display: flex;
@@ -776,6 +778,34 @@ export class SchedulerMainPanel extends LitElement {
       div.event-row .event-action.missing {
         color: var(--secondary-text-color);
         font-style: italic;
+      }
+      /* fork: small screens, time on top, icon + action below, delete button on the right */
+      @media all and (max-width: 450px) {
+        div.event-row {
+          display: grid;
+          grid-template-columns: auto 1fr auto;
+          grid-template-areas:
+            'time time delete'
+            'icon action delete';
+          column-gap: 8px;
+          row-gap: 2px;
+          padding: 6px 4px 6px 12px;
+        }
+        div.event-row .event-time {
+          grid-area: time;
+          min-width: 0;
+        }
+        div.event-row ha-icon {
+          grid-area: icon;
+        }
+        div.event-row .event-action {
+          grid-area: action;
+          white-space: normal;
+        }
+        div.event-row ha-icon-button {
+          grid-area: delete;
+          align-self: center;
+        }
       }
       div.slot-placeholder {
         padding: 20px 0px 0px 0px;
