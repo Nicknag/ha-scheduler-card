@@ -1,5 +1,6 @@
 import { mdiArrowLeft, mdiClose, mdiCogOutline, mdiSwapHorizontal } from '@mdi/js';
 import { LitElement, PropertyValues, html, nothing } from 'lit';
+import { notifyDialogClosed } from '../lib/dialog_closed';
 import { customElement, property, state } from 'lit/decorators';
 import { CardConfig, EditorMode, Schedule, ScheduleEntry } from '../types';
 import { EditorDialogStyles } from '../card.styles';
@@ -102,18 +103,42 @@ export class DialogSchedulerEditor extends LitElement {
     await this.updateComplete;
   }
 
-  public async closeDialog() {
+  /**
+   * Called by Home Assistant, e.g. for the phone's back button: from the settings panel go back to the main
+   * panel and keep the dialog open, otherwise close it.
+   */
+  public closeDialog(): boolean {
+    if (this._params && this._panel == 'options') {
+      this._panel = 'main';
+      window.history.pushState({ dialog: this.localName }, '');
+      return false;
+    }
     this._params = undefined;
+    return true;
+  }
+
+  private _close() {
+    this._params = undefined;
+  }
+
+  private _dialogClosed(ev: Event) {
+    if (ev.target !== ev.currentTarget) return;
+    this._close();
   }
 
   protected willUpdate(): void {
     (this.hass as any).loadBackendTranslation('config');
   }
 
+  protected updated(changedProps: PropertyValues) {
+    super.updated(changedProps);
+    notifyDialogClosed(this, changedProps, this._params);
+  }
+
   render() {
     if (!this._params) return html``;
     return html`
-      <ha-dialog open @closed=${this.closeDialog} width="${this.large ? 'full' : 'medium'}" prevent-scrim-close>
+      <ha-dialog open @closed=${this._dialogClosed} width="${this.large ? 'full' : 'medium'}" prevent-scrim-close>
         <ha-dialog-header slot="header">
           ${
             this._panel == 'main'
@@ -295,7 +320,7 @@ export class DialogSchedulerEditor extends LitElement {
       const oldSchedule = parseTimeBar(await fetchScheduleItem(this.hass, this.schedule.schedule_id!), this.hass);
       //do not save if there are no changes made
       if (deepCompare(this.schedule, oldSchedule)) {
-        this.closeDialog();
+        this._close();
         return;
       }
 
@@ -329,14 +354,14 @@ export class DialogSchedulerEditor extends LitElement {
       updateSchedule(this.hass, this.schedule as Schedule & { schedule_id: string }, updateEntityId)
         .catch((e) => handleWebsocketError(e, this, this.hass))
         .then(() => {
-          this.closeDialog();
+          this._close();
         });
     } else {
       if (!(await this._confirmSeasonalIssues(ev))) return;
       saveSchedule(this.hass, this.schedule)
         .catch((e) => handleWebsocketError(e, this, this.hass))
         .then(() => {
-          this.closeDialog();
+          this._close();
         });
     }
   }
@@ -440,7 +465,7 @@ export class DialogSchedulerEditor extends LitElement {
       deleteSchedule(this.hass, this._params!.editItem!)
         .catch((e) => handleWebsocketError(e, this, this.hass))
         .then(() => {
-          this.closeDialog();
+          this._close();
         });
     });
   }

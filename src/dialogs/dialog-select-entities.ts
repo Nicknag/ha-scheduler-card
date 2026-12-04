@@ -1,4 +1,5 @@
 import { LitElement, html, css, CSSResultGroup, PropertyValues } from 'lit';
+import { notifyDialogClosed } from '../lib/dialog_closed';
 import { property, customElement, state } from 'lit/decorators.js';
 import { mdiChevronDown, mdiClose } from '@mdi/js';
 import { computeActionDomains } from '../data/actions/compute_action_domains';
@@ -144,6 +145,11 @@ export class DialogSelectEntities extends LitElement {
       this._width = boundingRect?.width;
       this._height = boundingRect?.height;
     }
+  }
+
+  protected updated(changedProps: PropertyValues) {
+    super.updated(changedProps);
+    notifyDialogClosed(this, changedProps, this._params);
   }
 
   render() {

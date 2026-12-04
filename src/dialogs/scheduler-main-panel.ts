@@ -300,11 +300,16 @@ export class SchedulerMainPanel extends LitElement {
           <span class="badge">${o.n}</span>
           <div class="event-body">
             <div class="event-head">
-              <span class="event-time">${o.time}</span>
+              <span class="event-time"
+                >${o.time}<ha-icon
+                  class="action-icon"
+                  icon="${action ? computeActionIcon(action, this.config.customize) : o.noActionIcon}"
+                ></ha-icon
+              ></span>
               ${o.headButton || ''}
             </div>
             <div class="event-action ${action ? '' : 'missing'}">
-              <ha-icon icon="${action ? computeActionIcon(action, this.config.customize) : o.noActionIcon}"></ha-icon>${label}
+              ${label}
             </div>
           </div>
           <ha-icon-button
@@ -1211,11 +1216,11 @@ export class SchedulerMainPanel extends LitElement {
         color: var(--secondary-text-color);
         overflow-wrap: anywhere;
       }
-      div.event-row .event-action ha-icon {
-        --mdc-icon-size: 18px;
-        margin-inline-end: 4px;
-        vertical-align: -3px;
-        color: var(--state-icon-color, var(--secondary-text-color));
+      div.event-row .event-time ha-icon.action-icon {
+        --mdc-icon-size: 16px;
+        margin-inline-start: 6px;
+        vertical-align: -2px;
+        color: var(--secondary-text-color);
       }
       div.event-row .event-action.missing {
         font-style: italic;

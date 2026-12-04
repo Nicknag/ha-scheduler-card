@@ -1,4 +1,5 @@
 import { LitElement, html, css, CSSResultGroup, PropertyValues } from 'lit';
+import { notifyDialogClosed } from '../lib/dialog_closed';
 import { property, customElement, state } from 'lit/decorators.js';
 import { mdiChevronLeft, mdiClose, mdiDotsVertical } from '@mdi/js';
 import { actionItem, computeActionsForDomain } from '../data/actions/compute_actions_for_domain';
@@ -55,6 +56,11 @@ export class DialogSelectAction extends LitElement {
   async willUpdate() {
     (this.hass as any).loadBackendTranslation('title');
     (this.hass as any).loadBackendTranslation('services');
+  }
+
+  protected updated(changedProps: PropertyValues) {
+    super.updated(changedProps);
+    notifyDialogClosed(this, changedProps, this._params);
   }
 
   render() {

@@ -1,4 +1,5 @@
-import { LitElement, html, css, CSSResultGroup, TemplateResult } from 'lit';
+import { LitElement, html, css, CSSResultGroup, TemplateResult, PropertyValues } from 'lit';
+import { notifyDialogClosed } from '../lib/dialog_closed';
 import { property, customElement, state } from 'lit/decorators.js';
 import { mdiClose } from '@mdi/js';
 import { HomeAssistant } from '../lib/types';
@@ -29,6 +30,11 @@ export class GenericDialog extends LitElement {
   public async closeDialog() {
     if (this._params) this._params.cancel();
     this._params = undefined;
+  }
+
+  protected updated(changedProps: PropertyValues) {
+    super.updated(changedProps);
+    notifyDialogClosed(this, changedProps, this._params);
   }
 
   render() {
