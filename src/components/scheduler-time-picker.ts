@@ -13,8 +13,22 @@ import { roundTime } from '../data/time/round_time';
 
 const MAX_OFFFSET_HOURS = 4;
 
+/**
+ * A negative offset can come with both parts negative ({ hours: -4, minutes: -25 }, from parseTimeString)
+ * or with mixed signs ({ hours: -4, minutes: 25 }, from computeTimeOffset). Both mean 4:25 before.
+ * Adding hours * 60 + minutes gives -3:35 for the second form, so convert via the magnitude.
+ */
+const offsetToMinutes = (time: { hours: number; minutes: number }) =>
+  (time.hours < 0 || time.minutes < 0 ? -1 : 1) * (Math.abs(time.hours) * 60 + Math.abs(time.minutes));
+
+const minutesToOffset = (total: number) => {
+  const hours = Math.floor(Math.abs(total) / 60);
+  const minutes = Math.abs(total) % 60;
+  return total < 0 ? { hours: hours ? -hours : 0, minutes: minutes ? -minutes : 0 } : { hours, minutes };
+};
+
 const limitOffset = <T extends Time | { hours: number; minutes: number }>(time: T): T => {
-  const offsetTime = time.hours * 60 + time.minutes;
+  const offsetTime = offsetToMinutes(time);
   if (offsetTime > MAX_OFFFSET_HOURS * 60) time = { ...time, hours: MAX_OFFFSET_HOURS, minutes: 0 };
   else if (offsetTime < -MAX_OFFFSET_HOURS * 60) time = { ...time, hours: -MAX_OFFFSET_HOURS, minutes: 0 };
   return time;
@@ -273,8 +287,11 @@ export class SchedulerTimePicker extends LitElement {
       };
 
       const _toggleBeforeAfterClick = () => {
-        if (this.hours != 0) this.hours = -this.hours;
-        else this.minutes = -this.minutes;
+        // flip the sign of the whole offset; flipping only the hours left e.g. { hours: 4, minutes: -25 },
+        // which is still saved as "-04:25", so the button had no effect
+        const offset = minutesToOffset(-offsetToMinutes({ hours: this.hours, minutes: this.minutes }));
+        this.hours = offset.hours;
+        this.minutes = offset.minutes;
         this._valueChanged();
       };
 
@@ -352,8 +369,8 @@ export class SchedulerTimePicker extends LitElement {
       const sunriseOffset = computeTimeOffset({ hours: this.hours, minutes: this.minutes }, tsSunrise);
       const sunsetOffset = computeTimeOffset({ hours: this.hours, minutes: this.minutes }, tsSunset);
 
-      const offsetMinsSunrise = sunriseOffset.hours * 60 + sunriseOffset.minutes;
-      const offsetMinsSunset = sunsetOffset.hours * 60 + sunsetOffset.minutes;
+      const offsetMinsSunrise = offsetToMinutes(sunriseOffset);
+      const offsetMinsSunset = offsetToMinutes(sunsetOffset);
 
       const mode = newMode
         ? newMode
