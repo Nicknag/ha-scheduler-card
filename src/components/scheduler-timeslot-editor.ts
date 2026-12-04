@@ -330,7 +330,7 @@ export class SchedulerTimeslotEditor extends LitElement {
         height: 100%;
         box-sizing: border-box;
         cursor: pointer;
-        background: rgba(var(--rgb-primary-color), 0.7);
+        background: rgba(var(--rgb-secondary-text-color), 0.75);
         color: var(--text-primary-color);
         font-weight: 500;
         align-items: center;
@@ -339,14 +339,16 @@ export class SchedulerTimeslotEditor extends LitElement {
         white-space: normal;
         margin-right: 3px;
       }
+      /* fork: unselected slots grey (empty ones lighter), the selected one in the primary colour, no border */
       .slot:hover {
-        background: rgba(var(--rgb-primary-color), 0.85);
+        background: rgba(var(--rgb-secondary-text-color), 0.9);
       }
-      .slot.selected {
-        border: 3px solid rgba(var(--rgb-primary-color), 0.85);
-      }
-      .slot.selected:hover {
-        border: 3px solid rgba(var(--rgb-primary-color), 1);
+      .slot.selected,
+      .slot.selected:hover,
+      .slot.empty.selected,
+      .slot.empty.selected:hover {
+        background: rgba(var(--rgb-primary-color), 1);
+        border: none;
       }
       .slot:first-child {
         border-radius: 10px 0px 0px 10px;
@@ -360,12 +362,6 @@ export class SchedulerTimeslotEditor extends LitElement {
       }
       .slot.empty:hover {
         background: rgba(var(--rgb-secondary-text-color), 0.65);
-      }
-      .slot.empty.selected {
-        border: 3px solid rgba(var(--rgb-secondary-text-color), 0.65);
-      }
-      .slot.empty.selected:hover {
-        border: 3px solid rgba(var(--rgb-secondary-text-color), 1);
       }
       .slot .label {
         display: flex;
@@ -382,7 +378,6 @@ export class SchedulerTimeslotEditor extends LitElement {
         height: 20px;
         border-radius: 50%;
         background: var(--card-background-color, #fff);
-        color: var(--primary-color);
         font-size: 12px;
         font-weight: 600;
         display: flex;
@@ -390,8 +385,11 @@ export class SchedulerTimeslotEditor extends LitElement {
         justify-content: center;
         pointer-events: none;
       }
-      .slot.empty .badge {
+      .slot .badge {
         color: var(--secondary-text-color);
+      }
+      .slot.selected .badge {
+        color: var(--primary-color);
       }
       .slot .marker {
         width: 24px;
