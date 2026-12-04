@@ -130,10 +130,6 @@
         "events": "{time1} und {time2}: Die Reihenfolge ist vertauscht",
         "save": "Trotzdem speichern",
         "back": "Zurück"
-      },
-      "confirm_delete_row": {
-        "title": "Eintrag löschen?",
-        "description": "Möchtest du diesen Eintrag löschen?"
       }
     },
     "panel": {

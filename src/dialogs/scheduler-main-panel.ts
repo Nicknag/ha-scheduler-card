@@ -29,7 +29,6 @@ import { formatFieldDisplay } from '../data/format/format_field_display';
 import { formatActionDisplay } from '../data/format/format_action_display';
 import { computeActionIcon } from '../data/format/compute_action_icon';
 import { fireEvent } from '../lib/fire_event';
-import { GenericDialogParams } from './generic-dialog';
 import { useAmPm } from '../lib/use_am_pm';
 import { capitalizeFirstLetter } from '../lib/capitalize_first_letter';
 import { hassLocalize } from '../localize/hassLocalize';
@@ -65,6 +64,8 @@ export class SchedulerMainPanel extends LitElement {
 
   @state() schedule!: Schedule;
   @state() selectedEntry: number | null = 0;
+  /** fork: row swiped away, waiting for cancel / delete */
+  @state() private _swipeConfirm: string | null = null;
 
   shouldUpdate(changedProps: PropertyValues): boolean {
     if (changedProps.get('schedule')) {
@@ -159,6 +160,7 @@ export class SchedulerMainPanel extends LitElement {
           const endsNextDay = slot.stop_day_offset && !String(slot.stop).startsWith('00:00');
           const setDayStart = localize('ui.panel.editor.set_day_start', this.hass);
           return this._renderListRow({
+            key: `s${entryIdx}-${i}`,
             n: i + 1,
             time: `${computeTimeDisplay(slot.start, slot.stop, this.hass)}${endsNextDay ? ` (${nextDay})` : ''}`,
             slot,
@@ -206,6 +208,7 @@ export class SchedulerMainPanel extends LitElement {
         ${idxs.map((slotIdx, k) => {
           const slot = slots[slotIdx];
           return this._renderListRow({
+            key: `e${entryIdx}-${slotIdx}`,
             n: k + 1,
             time: `${computeTimeDisplay(slot.start, undefined, this.hass)}${
               slot.day_offset ? ` (${localize('ui.panel.editor.next_day', this.hass)})` : ''
@@ -232,9 +235,10 @@ export class SchedulerMainPanel extends LitElement {
   /**
    * fork: one row of the event / time slot list: number, time (with an optional button top right), and the action
    * as text with its icon in front; only the first entity is named, the rest as "+n more".
-   * Small screens: no delete button, swipe the row sideways to delete (with confirmation).
+   * Small screens: no delete button, swipe the row sideways; the space behind it then offers cancel / delete.
    */
   private _renderListRow(o: {
+    key: string;
     n: number;
     time: string;
     slot: Timeslot;
@@ -247,6 +251,7 @@ export class SchedulerMainPanel extends LitElement {
     headButton?: unknown;
   }) {
     const action = o.slot.actions.length ? o.slot.actions[0] : undefined;
+    const confirm = this._swipeConfirm === o.key;
     let label = o.noActionLabel;
     if (action) {
       const entityIds = [action.target?.entity_id || []].flat();
@@ -260,8 +265,27 @@ export class SchedulerMainPanel extends LitElement {
       label = capitalizeFirstLetter(entities + formatActionDisplay(action, this.hass, this.config.customize, false, true));
     }
     return html`
-      <div class="swipe-wrap">
-        <div class="swipe-bg"><ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon><ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon></div>
+      <div class="swipe-wrap ${confirm ? 'swiping confirm' : ''}">
+        <div class="swipe-bg">
+          ${
+            confirm
+              ? html`
+                  <button class="swipe-cancel" @click=${() => this._swipeCancel()}>
+                    ${hassLocalize('ui.common.cancel', this.hass)}
+                  </button>
+                  <button
+                    class="swipe-delete"
+                    @click=${() => {
+                      this._swipeCancel(false);
+                      o.remove();
+                    }}
+                  >
+                    <ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon>${hassLocalize('ui.common.delete', this.hass)}
+                  </button>
+                `
+              : html`<ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon><ha-svg-icon .path=${mdiTrashCanOutline}></ha-svg-icon>`
+          }
+        </div>
         <div
           class="event-row ${o.selected ? 'selected' : ''}"
           @click=${(ev: Event) => {
@@ -270,7 +294,7 @@ export class SchedulerMainPanel extends LitElement {
           }}
           @touchstart=${(ev: TouchEvent) => this._swipeStart(ev)}
           @touchmove=${(ev: TouchEvent) => this._swipeMove(ev)}
-          @touchend=${(ev: TouchEvent) => this._swipeEnd(ev, o.canDelete, o.remove)}
+          @touchend=${(ev: TouchEvent) => this._swipeEnd(ev, o.key, o.canDelete)}
           @touchcancel=${(ev: TouchEvent) => this._swipeReset(ev.currentTarget as HTMLElement)}
         >
           <span class="badge">${o.n}</span>
@@ -298,8 +322,11 @@ export class SchedulerMainPanel extends LitElement {
     `;
   }
 
+  private _swipeRow?: HTMLElement;
+
   private _swipeStart(ev: TouchEvent) {
     const row = ev.currentTarget as any;
+    if (this._swipeConfirm) this._swipeCancel();
     const t = ev.touches[0];
     row._swipe = { x: t.clientX, y: t.clientY, dx: 0, active: false, dead: false };
     row._swiped = false;
@@ -327,7 +354,8 @@ export class SchedulerMainPanel extends LitElement {
     if (ev.cancelable) ev.preventDefault();
   }
 
-  private async _swipeEnd(ev: TouchEvent, canDelete: boolean, remove: () => void) {
+  /** far enough: slide the row out and show cancel / delete in its place, otherwise snap back */
+  private _swipeEnd(ev: TouchEvent, key: string, canDelete: boolean) {
     const row = ev.currentTarget as HTMLElement & { _swipe?: any; _swiped?: boolean };
     const s = row._swipe;
     if (!s || !s.active) return;
@@ -338,32 +366,34 @@ export class SchedulerMainPanel extends LitElement {
       this._swipeReset(row);
       return;
     }
+    row._swipe = undefined;
     row.style.transition = 'transform 0.15s ease-out';
     row.style.transform = `translateX(${s.dx > 0 ? width : -width}px)`;
-    const ok = await new Promise<boolean>((resolve) => {
-      const params: GenericDialogParams = {
-        title: localize('ui.dialog.confirm_delete_row.title', this.hass),
-        description: localize('ui.dialog.confirm_delete_row.description', this.hass),
-        primaryButtonLabel: hassLocalize('ui.common.delete', this.hass),
-        secondaryButtonLabel: hassLocalize('ui.common.cancel', this.hass),
-        confirm: () => resolve(true),
-        cancel: () => resolve(false),
-      };
-      fireEvent(this, 'show-dialog', {
-        dialogTag: 'scheduler-generic-dialog',
-        dialogImport: () => import('./generic-dialog'),
-        dialogParams: params,
-      });
-    });
-    this._swipeReset(row);
-    if (ok) remove();
+    this._swipeRow = row;
+    this._swipeConfirm = key;
+  }
+
+  /** close the cancel / delete buttons; animated slides the row back in */
+  private _swipeCancel(animated = true) {
+    const row = this._swipeRow;
+    this._swipeRow = undefined;
+    this._swipeConfirm = null;
+    if (!row) return;
+    if (animated) this._swipeReset(row);
+    else {
+      row.style.transition = 'none';
+      row.style.transform = '';
+      row.parentElement?.classList.remove('swiping');
+    }
   }
 
   private _swipeReset(row: HTMLElement) {
     row.style.transition = 'transform 0.15s ease-out';
     row.style.transform = '';
     (row as any)._swipe = undefined;
-    setTimeout(() => row.parentElement?.classList.remove('swiping'), 150);
+    setTimeout(() => {
+      if (row !== this._swipeRow) row.parentElement?.classList.remove('swiping');
+    }, 150);
   }
 
   /** fork: previous / next / add / delete for the standard mode, like the scheme mode buttons */
@@ -1074,6 +1104,33 @@ export class SchedulerMainPanel extends LitElement {
       }
       div.swipe-wrap.swiping div.swipe-bg {
         display: flex;
+      }
+      div.swipe-wrap.confirm div.swipe-bg {
+        padding: 0;
+        background: none;
+        gap: 2px;
+      }
+      div.swipe-bg button {
+        flex: 1;
+        height: 100%;
+        border: none;
+        font: inherit;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+      }
+      div.swipe-bg button.swipe-cancel {
+        background: rgba(var(--rgb-primary-text-color, 128, 128, 128), 0.15);
+        color: var(--primary-text-color);
+        border-radius: 8px 0 0 8px;
+      }
+      div.swipe-bg button.swipe-delete {
+        background: var(--error-color, #db4437);
+        color: #fff;
+        border-radius: 0 8px 8px 0;
       }
       div.swipe-wrap.swiping div.event-row {
         background-color: var(--card-background-color, var(--ha-card-background, #fff));
