@@ -115,6 +115,21 @@
       "action_picker": {
         "title": "Vyberte akciu",
         "show_all": "Zobraziť všetky podporované entity"
+      },
+      "update_entity_id": {
+        "title": "Change entity ID?",
+        "description": "The name was changed. Should the entity ID be changed to match the new name?",
+        "warning": "Automations, scripts and dashboards that use the old entity ID will stop working.",
+        "keep": "Keep entity ID",
+        "change": "Change entity ID"
+      },
+      "seasonal_check": {
+        "title": "Sun times change the order",
+        "description": "Sunrise and sunset move during the year. For the entries below the order of the times then changes. On these days their actions are not executed:",
+        "slot": "{time}: the start is not before the end",
+        "events": "{time1} and {time2}: the order is reversed",
+        "save": "Save anyway",
+        "back": "Back"
       }
     },
     "panel": {
@@ -143,8 +158,29 @@
           "overlapping_time": "Plán obsahuje prekrývajúce sa časové intervaly",
           "missing_target_entity": "Pre aspoň jednu akciu nie je zadaná cieľová entita",
           "missing_service_parameter": "Pre aspoň jednu akciu nie je zadané vyžadované nastavenie",
-          "missing_action": "Plán neobsahuje žiadne akcie"
-        }
+          "missing_action": "Plán neobsahuje žiadne akcie",
+          "sequence_too_long": "Events on the next day must be less than 24 hours after the first event"
+        },
+        "toggle_events_mode": "Switch to standard mode",
+        "add_event": "Add event",
+        "select_event": "Select an event",
+        "no_action": "No action yet",
+        "next_day": "Next day",
+        "day_start": "Start of day",
+        "set_day_start": "Set as start of day",
+        "no_action_slot": "No action",
+        "after_completion": {
+          "pause": "Then stops automatically",
+          "single": "Then deleted automatically"
+        },
+        "mode_name": {
+          "events": "Standard mode",
+          "scheme": "Scheme mode"
+        },
+        "period": "Period",
+        "event_n": "Event {n}",
+        "timeslot_n": "Time slot {n}",
+        "more_entities": "+{n} more"
       },
       "options": {
         "conditions": {
@@ -199,7 +235,8 @@
             "heading": "Predvolený editor času",
             "options": {
               "single": "Režim jedného plánu",
-              "scheme": "Režim schémy"
+              "scheme": "Režim schémy",
+              "events": "Standard mode"
             }
           },
           "sort_by": {
